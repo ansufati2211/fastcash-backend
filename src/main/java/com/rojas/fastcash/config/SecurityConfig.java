@@ -22,6 +22,9 @@ public class SecurityConfig {
     @Value("${fastcash.security.enabled:true}")
     private boolean securityEnabled;
 
+    @Value("${fastcash.cors.origenes-permitidos}")
+    private List<String> origenesPermitidos;
+
     // 🚀 INYECTAMOS NUESTRO NUEVO FILTRO
     @Autowired
     private ApiTokenFilter apiTokenFilter;
@@ -36,18 +39,9 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(request -> {
                 CorsConfiguration config = new CorsConfiguration();
-                config.setAllowedOrigins(List.of(
-                    "https://ansufati2211.github.io",
-                    "http://localhost:5500",
-                    "http://127.0.0.1:5500",
-                    "http://127.0.0.2:5500",
-                    "http://localhost:5501",   
-                    "http://127.0.0.1:5501",   
-                    "http://127.0.0.2:5501",
-                    "http://localhost:5173",
-                    "http://127.0.0.1:5173",
-                    "https://Jesus9Rojas.github.io"  
-                ));
+                // Frontends de ambos clientes (ansufati2211.github.io, Jesus9Rojas.github.io) y desarrollo local.
+                // Lista configurable con FASTCASH_CORS_ORIGENES; por defecto, la misma de siempre.
+                config.setAllowedOrigins(origenesPermitidos);
                 config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                 config.setAllowedHeaders(List.of("*"));
                 config.setAllowCredentials(true);

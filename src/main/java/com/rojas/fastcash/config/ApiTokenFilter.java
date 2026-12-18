@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.NonNull; // 🚀 IMPORTANTE: Importamos la anotación
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +17,17 @@ import java.util.ArrayList;
 
 @Component
 public class ApiTokenFilter extends OncePerRequestFilter {
+
+    // Mismo token de siempre, pero desde la variable de entorno FASTCASH_API_TOKEN (ya no escrito en el codigo).
+    private final String tokenEsperado;
+
+    public ApiTokenFilter(@Value("${fastcash.security.api-token:}") String tokenEsperado,
+                          @Value("${fastcash.security.enabled:true}") boolean seguridadActiva) {
+        if (seguridadActiva && (tokenEsperado == null || tokenEsperado.isBlank())) {
+            throw new IllegalStateException("Falta la variable de entorno FASTCASH_API_TOKEN (fastcash.security.api-token)");
+        }
+        this.tokenEsperado = tokenEsperado;
+    }
 
     @Override
     protected void doFilterInternal(
@@ -32,7 +44,7 @@ public class ApiTokenFilter extends OncePerRequestFilter {
             String token = authHeader.substring(7); // Quitamos la palabra "Bearer "
 
             // 3. Si el token es correcto, le decimos a Spring Security "Déjalo pasar"
-            if ("token-temporal-hasta-implementar-jwt".equals(token)) {
+            if (tokenEsperado != null && !tokenEsperado.isBlank() && tokenEsperado.equals(token)) {
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken("usuarioValido", null, new ArrayList<>());
 

@@ -4,6 +4,7 @@ import com.rojas.fastcash.dto.LoginRequest;
 import com.rojas.fastcash.entity.Usuario;
 import com.rojas.fastcash.repository.AuthRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,10 @@ public class AuthService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    // Mismo valor que acepta ApiTokenFilter (variable de entorno FASTCASH_API_TOKEN).
+    @Value("${fastcash.security.api-token:}")
+    private String apiToken;
 
     public Map<String, Object> login(LoginRequest request) {
         
@@ -50,7 +55,7 @@ public class AuthService {
         
         respuesta.put("Mensaje", "Login Exitoso");
 
-        respuesta.put("Token", "token-temporal-hasta-implementar-jwt");
+        respuesta.put("Token", apiToken);
         
         return respuesta;
     }
