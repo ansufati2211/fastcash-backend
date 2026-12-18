@@ -24,6 +24,14 @@ public class ClientesProperties {
     /** Cliente para las rutas sin prefijo (compatibilidad con el frontend de C1). */
     private String clientePorDefecto = "c1";
 
+    /**
+     * true: los clientes que usan la misma base (misma URL, usuario y clave) comparten
+     * UN solo pool de conexiones y cada conexion fija el search_path del cliente al
+     * entregarse. Los que usan bases distintas siguen con su propio pool.
+     * false: un pool por cliente siempre.
+     */
+    private boolean conexionCompartida = true;
+
     /** Clientes por id; el id es el prefijo de ruta (/c1, /c2). */
     private Map<String, Cliente> clientes = new LinkedHashMap<>();
 
