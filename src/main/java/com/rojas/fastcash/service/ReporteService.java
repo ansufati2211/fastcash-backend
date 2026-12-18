@@ -1,5 +1,6 @@
 package com.rojas.fastcash.service;
 
+import com.rojas.fastcash.cliente.ClienteActual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import java.util.*;
 public class ReporteService {
 
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private ClienteActual clienteActual;
 
     // 1. REPORTE GENERAL DE VENTAS
     public List<Map<String, Object>> obtenerReporteVentas(String inicio, String fin, Integer usuarioID) {
@@ -77,8 +79,12 @@ public class ReporteService {
         try {
             return jdbcTemplate.queryForMap("SELECT * FROM sp_operacion_obtenercierreactual(?)", usuarioID);
         } catch (Exception e) {
+            // Mapa por defecto: las claves dependen del cliente (regla cierre-vacio-claves).
+            // C1: SaldoInicial, VentasEfectivo, TotalVendido. C2: VentasQR, VentasTransferencia, VentasTarjeta, TotalVendido.
             Map<String, Object> vacio = new HashMap<>();
-            vacio.put("SaldoInicial", 0); vacio.put("VentasEfectivo", 0); vacio.put("TotalVendido", 0);
+            for (String clave : clienteActual.reglas().getCierreVacioClaves()) {
+                vacio.put(clave, 0);
+            }
             vacio.put("TurnoNombre", "GENERAL");
             return vacio;
         }

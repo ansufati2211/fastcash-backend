@@ -1,6 +1,7 @@
 package com.rojas.fastcash.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rojas.fastcash.cliente.ClienteActual;
 import com.rojas.fastcash.dto.AnulacionRequest;
 import com.rojas.fastcash.dto.PagoVentaDTO;
 import com.rojas.fastcash.dto.RegistroVentaRequest;
@@ -21,6 +22,7 @@ public class VentaService {
     @Autowired private JdbcTemplate jdbcTemplate;
     @Autowired private CajaService cajaService;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private ClienteActual clienteActual;
 
     @Transactional
     public Map<String, Object> registrarVenta(RegistroVentaRequest request) {
@@ -30,9 +32,11 @@ public class VentaService {
         }
 
         if (request.getPagos() != null) {
+            // C1: EFECTIVO no exige N° de operación. C2: todos los pagos lo exigen (regla efectivo-sin-operacion).
+            boolean efectivoSinOperacion = clienteActual.reglas().isEfectivoSinOperacion();
             for (PagoVentaDTO pago : request.getPagos()) {
-                // Validar N° de Operación para todo lo que no sea efectivo
-                if (!"EFECTIVO".equals(pago.getFormaPago())) {
+                boolean exento = efectivoSinOperacion && "EFECTIVO".equals(pago.getFormaPago());
+                if (!exento) {
                     if (pago.getNumOperacion() == null || pago.getNumOperacion().trim().isEmpty()) {
                         throw new RuntimeException("ERROR: Ingrese N° Operación para " + pago.getFormaPago());
                     }
