@@ -1,34 +1,26 @@
-version: '3.8'
+# =====================================================================
+#  Entorno LOCAL completo: BD de pruebas + backend unificado en Docker.
+#  Uso:  docker compose --env-file .env.local up --build
+#  NUNCA apuntar a produccion. Sin credenciales escritas aqui: todo sale de
+#  .env.local (ver .env.example). Sin ddl-auto=update: el esquema no se toca.
+# =====================================================================
+include:
+  - path: docker-compose.local.yml
+    env_file: .env.local
 
 services:
-  # Base de datos PostgreSQL
-  db:
-    image: postgres:15
-    container_name: fastcash-db
-    restart: always
-    environment:
-      POSTGRES_DB: fastcash
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-  # Aplicación Spring Boot
   backend:
     build: .
     container_name: fastcash-backend
-    restart: always
+    restart: unless-stopped
     depends_on:
-      - db
+      db-local:
+        condition: service_healthy
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/fastcash
-      - SPRING_DATASOURCE_USERNAME=postgres
-      - SPRING_DATASOURCE_PASSWORD=postgres
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
-
-volumes:
-  postgres_data:
+      # Ambos clientes en la misma BD local, cada uno en su esquema (public / cliente2).
+      DATABASE_URL: jdbc:postgresql://db-local:5432/${LOCAL_DB_NAME:?Falta LOCAL_DB_NAME en .env.local}
+      DATABASE_USER: ${LOCAL_DB_USER:?Falta LOCAL_DB_USER en .env.local}
+      DATABASE_PASSWORD: ${LOCAL_DB_PASSWORD:?Falta LOCAL_DB_PASSWORD en .env.local}
+      FASTCASH_API_TOKEN: ${FASTCASH_API_TOKEN:?Falta FASTCASH_API_TOKEN en .env.local}
