@@ -1,0 +1,1640 @@
+{
+  "cliente" : "c2",
+  "pasos" : [ {
+    "id" : "S01",
+    "endpoint" : "POST /api/auth/login",
+    "descripcion" : "Login correcto del cajero (de aqui sale el token)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO",
+      "cuerpo" : {
+        "username" : "cajero2",
+        "password" : "Clave-Prueba-123"
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "Mensaje" : "Login Exitoso",
+        "Username" : "cajero2",
+        "NombreCompleto" : "Cajera Cliente Dos",
+        "Token" : "token-temporal-hasta-implementar-jwt",
+        "UsuarioID" : 2,
+        "Rol" : "CAJERO"
+      }
+    }
+  }, {
+    "id" : "S02",
+    "endpoint" : "POST /api/auth/login",
+    "descripcion" : "Login con contrasena incorrecta",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO",
+      "cuerpo" : {
+        "username" : "cajero2",
+        "password" : "incorrecta"
+      }
+    },
+    "respuesta" : {
+      "status" : 401,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "Contraseña incorrecta."
+      }
+    }
+  }, {
+    "id" : "S03",
+    "endpoint" : "POST /api/auth/login",
+    "descripcion" : "Login con usuario inexistente",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO",
+      "cuerpo" : {
+        "username" : "noexiste",
+        "password" : "Clave-Prueba-123"
+      }
+    },
+    "respuesta" : {
+      "status" : 401,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "Usuario no encontrado."
+      }
+    }
+  }, {
+    "id" : "S04",
+    "endpoint" : "POST /api/auth/login",
+    "descripcion" : "Login con usuario inactivo",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO",
+      "cuerpo" : {
+        "username" : "inactivo2",
+        "password" : "Clave-Prueba-123"
+      }
+    },
+    "respuesta" : {
+      "status" : 401,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "El usuario se encuentra inactivo."
+      }
+    }
+  }, {
+    "id" : "S05",
+    "endpoint" : "POST /api/auth/login",
+    "descripcion" : "Login con campos vacios (@Valid)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO",
+      "cuerpo" : {
+        "username" : "",
+        "password" : ""
+      }
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S06",
+    "endpoint" : "POST /api/auth/login",
+    "descripcion" : "Login con un usuario del OTRO cliente",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO",
+      "cuerpo" : {
+        "username" : "cajero1",
+        "password" : "Clave-Prueba-123"
+      }
+    },
+    "respuesta" : {
+      "status" : 401,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "Usuario no encontrado."
+      }
+    }
+  }, {
+    "id" : "S07",
+    "endpoint" : "GET /api/maestros/roles",
+    "descripcion" : "Sin token",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/maestros/roles",
+      "token" : "NINGUNO"
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S08",
+    "endpoint" : "GET /api/maestros/roles",
+    "descripcion" : "Token invalido",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/maestros/roles",
+      "token" : "INVALIDO"
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S09",
+    "endpoint" : "GET /api/maestros/roles",
+    "descripcion" : "Listar roles",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/maestros/roles",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "rolID" : 1,
+        "nombre" : "ADMIN",
+        "descripcion" : "Administrador C2"
+      }, {
+        "rolID" : 2,
+        "nombre" : "CAJERO",
+        "descripcion" : "Cajero C2"
+      } ]
+    }
+  }, {
+    "id" : "S10",
+    "endpoint" : "GET /api/maestros/turnos",
+    "descripcion" : "Listar turnos",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/maestros/turnos",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "turnoID" : 1,
+        "nombre" : "DIA C2",
+        "horaInicio" : "08:00:00",
+        "horaFin" : "16:00:00",
+        "activo" : true
+      }, {
+        "turnoID" : 2,
+        "nombre" : "TARDE C2",
+        "horaInicio" : "16:00:00",
+        "horaFin" : "22:00:00",
+        "activo" : true
+      } ]
+    }
+  }, {
+    "id" : "S11",
+    "endpoint" : "GET /api/maestros/categorias",
+    "descripcion" : "Listar categorias (incluye inactivas)",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/maestros/categorias",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "categoriaID" : 1,
+        "nombre" : "Giros C2",
+        "activo" : true
+      }, {
+        "categoriaID" : 2,
+        "nombre" : "Depositos C2",
+        "activo" : true
+      }, {
+        "categoriaID" : 3,
+        "nombre" : "Antigua C2",
+        "activo" : false
+      } ]
+    }
+  }, {
+    "id" : "S12",
+    "endpoint" : "GET /api/maestros/entidades",
+    "descripcion" : "Listar entidades",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/maestros/entidades",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "entidadID" : 1,
+        "nombre" : "INTERBANK C2",
+        "tipo" : "BANCO",
+        "activo" : true
+      }, {
+        "entidadID" : 2,
+        "nombre" : "PLIN C2",
+        "tipo" : "BILLETERA",
+        "activo" : true
+      } ]
+    }
+  }, {
+    "id" : "S13",
+    "endpoint" : "POST /api/maestros/categorias",
+    "descripcion" : "Crear categoria (activo por defecto)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/maestros/categorias",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "nombre" : "Nueva categoria"
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "categoriaID" : 4,
+        "nombre" : "Nueva categoria",
+        "activo" : true
+      }
+    }
+  }, {
+    "id" : "S14",
+    "endpoint" : "PUT /api/maestros/categorias/{id}",
+    "descripcion" : "Editar categoria creada",
+    "peticion" : {
+      "metodo" : "PUT",
+      "ruta" : "/api/maestros/categorias/4",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "nombre" : "Categoria editada",
+        "activo" : false
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "categoriaID" : 4,
+        "nombre" : "Categoria editada",
+        "activo" : false
+      }
+    }
+  }, {
+    "id" : "S15",
+    "endpoint" : "PUT /api/maestros/categorias/{id}",
+    "descripcion" : "Editar categoria inexistente",
+    "peticion" : {
+      "metodo" : "PUT",
+      "ruta" : "/api/maestros/categorias/999",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "nombre" : "No existe"
+      }
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S16",
+    "endpoint" : "POST /api/maestros/entidades",
+    "descripcion" : "Crear entidad",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/maestros/entidades",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "nombre" : "Nueva entidad",
+        "tipo" : "BANCO"
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "entidadID" : 3,
+        "nombre" : "Nueva entidad",
+        "tipo" : "BANCO",
+        "activo" : true
+      }
+    }
+  }, {
+    "id" : "S17",
+    "endpoint" : "PUT /api/maestros/entidades/{id}",
+    "descripcion" : "Editar entidad creada",
+    "peticion" : {
+      "metodo" : "PUT",
+      "ruta" : "/api/maestros/entidades/3",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "nombre" : "Entidad editada",
+        "tipo" : "BILLETERA",
+        "activo" : true
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "entidadID" : 3,
+        "nombre" : "Entidad editada",
+        "tipo" : "BILLETERA",
+        "activo" : true
+      }
+    }
+  }, {
+    "id" : "S18",
+    "endpoint" : "PUT /api/maestros/entidades/{id}",
+    "descripcion" : "Editar entidad inexistente",
+    "peticion" : {
+      "metodo" : "PUT",
+      "ruta" : "/api/maestros/entidades/999",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "nombre" : "No existe",
+        "tipo" : "BANCO"
+      }
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S19",
+    "endpoint" : "GET /api/admin/usuarios",
+    "descripcion" : "Listar usuarios",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/admin/usuarios",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "usuarioid" : 1,
+        "nombrecompleto" : "Admin Cliente Dos",
+        "username" : "admin2",
+        "rol" : "ADMIN",
+        "activo" : true,
+        "turnoactual" : "Sin Turno",
+        "turnoid" : 0
+      }, {
+        "usuarioid" : 2,
+        "nombrecompleto" : "Cajera Cliente Dos",
+        "username" : "cajero2",
+        "rol" : "CAJERO",
+        "activo" : true,
+        "turnoactual" : "TARDE C2",
+        "turnoid" : 2
+      }, {
+        "usuarioid" : 3,
+        "nombrecompleto" : "Inactivo Cliente Dos",
+        "username" : "inactivo2",
+        "rol" : "CAJERO",
+        "activo" : false,
+        "turnoactual" : "Sin Turno",
+        "turnoid" : 0
+      } ]
+    }
+  }, {
+    "id" : "S20",
+    "endpoint" : "POST /api/admin/usuario",
+    "descripcion" : "Crear usuario con turno",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/admin/usuario",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "adminId" : 1,
+        "nombreCompleto" : "Nuevo Cajero",
+        "username" : "nuevo2",
+        "password" : "Otra-Clave-456",
+        "rolId" : 2,
+        "turnoId" : 1
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "mensaje" : "Usuario creado correctamente",
+        "status" : "OK"
+      }
+    }
+  }, {
+    "id" : "S21",
+    "endpoint" : "POST /api/admin/usuario",
+    "descripcion" : "Crear usuario duplicado",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/admin/usuario",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "adminId" : 1,
+        "nombreCompleto" : "Nuevo Cajero",
+        "username" : "nuevo2",
+        "password" : "Otra-Clave-456",
+        "rolId" : 2,
+        "turnoId" : 1
+      }
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S22",
+    "endpoint" : "PUT /api/admin/usuario",
+    "descripcion" : "Editar usuario (password vacio no se cambia)",
+    "peticion" : {
+      "metodo" : "PUT",
+      "ruta" : "/api/admin/usuario",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioId" : 4,
+        "nombreCompleto" : "Nuevo Cajero Editado",
+        "username" : "nuevo2",
+        "rolId" : 2,
+        "password" : "",
+        "turnoId" : 2,
+        "activo" : true
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "mensaje" : "Usuario actualizado correctamente",
+        "status" : "OK"
+      }
+    }
+  }, {
+    "id" : "S23",
+    "endpoint" : "PUT /api/admin/usuario",
+    "descripcion" : "Editar usuario sin ID",
+    "peticion" : {
+      "metodo" : "PUT",
+      "ruta" : "/api/admin/usuario",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "nombreCompleto" : "Sin id"
+      }
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S24",
+    "endpoint" : "POST /api/admin/turno",
+    "descripcion" : "Asignar turno",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/admin/turno",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "adminID" : 1,
+        "usuarioID" : 4,
+        "turnoID" : 1
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "mensaje" : "Turno asignado",
+        "status" : "OK"
+      }
+    }
+  }, {
+    "id" : "S25",
+    "endpoint" : "POST /api/admin/turno",
+    "descripcion" : "Asignar turno con datos incompletos",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/admin/turno",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "adminID" : 1
+      }
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S26",
+    "endpoint" : "DELETE /api/admin/usuario/{id}",
+    "descripcion" : "Eliminar (desactivar) usuario",
+    "peticion" : {
+      "metodo" : "DELETE",
+      "ruta" : "/api/admin/usuario/4",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S27",
+    "endpoint" : "GET /api/admin/usuarios",
+    "descripcion" : "Listar usuarios tras los cambios",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/admin/usuarios",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "usuarioid" : 1,
+        "nombrecompleto" : "Admin Cliente Dos",
+        "username" : "admin2",
+        "rol" : "ADMIN",
+        "activo" : true,
+        "turnoactual" : "Sin Turno",
+        "turnoid" : 0
+      }, {
+        "usuarioid" : 2,
+        "nombrecompleto" : "Cajera Cliente Dos",
+        "username" : "cajero2",
+        "rol" : "CAJERO",
+        "activo" : true,
+        "turnoactual" : "TARDE C2",
+        "turnoid" : 2
+      }, {
+        "usuarioid" : 3,
+        "nombrecompleto" : "Inactivo Cliente Dos",
+        "username" : "inactivo2",
+        "rol" : "CAJERO",
+        "activo" : false,
+        "turnoactual" : "Sin Turno",
+        "turnoid" : 0
+      }, {
+        "usuarioid" : 4,
+        "nombrecompleto" : "Nuevo Cajero Editado",
+        "username" : "nuevo2",
+        "rol" : "CAJERO",
+        "activo" : false,
+        "turnoactual" : "DIA C2",
+        "turnoid" : 1
+      } ]
+    }
+  }, {
+    "id" : "S28",
+    "endpoint" : "GET /api/caja/estado/{usuarioID}",
+    "descripcion" : "Estado con caja cerrada",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/caja/estado/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "mensaje" : "Caja cerrada",
+        "estado" : "CERRADO"
+      }
+    }
+  }, {
+    "id" : "S29",
+    "endpoint" : "GET /api/reportes/cierre-actual/{usuarioID}",
+    "descripcion" : "Cierre actual SIN caja (mapa por defecto)",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cierre-actual/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "VentasTarjeta" : 0,
+        "VentasQR" : 0,
+        "TurnoNombre" : "GENERAL",
+        "VentasTransferencia" : 0,
+        "TotalVendido" : 0
+      }
+    }
+  }, {
+    "id" : "S30",
+    "endpoint" : "GET /api/reportes/cierre-caja",
+    "descripcion" : "Cierre por query param SIN caja (mapa por defecto)",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cierre-caja?usuarioID=2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "VentasTarjeta" : 0,
+        "VentasQR" : 0,
+        "TurnoNombre" : "GENERAL",
+        "VentasTransferencia" : 0,
+        "TotalVendido" : 0
+      }
+    }
+  }, {
+    "id" : "S31",
+    "endpoint" : "GET /api/reportes/cierre-caja",
+    "descripcion" : "Cierre por query param sin usuarioID",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cierre-caja",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S32",
+    "endpoint" : "POST /api/caja/cerrar",
+    "descripcion" : "Cerrar sin caja abierta",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/caja/cerrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "saldoFinalReal" : 0
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "⚠️ No tienes una caja abierta para cerrar."
+      }
+    }
+  }, {
+    "id" : "S33",
+    "endpoint" : "POST /api/ventas/registrar",
+    "descripcion" : "Vender con caja cerrada",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/registrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "tipoComprobanteID" : 1,
+        "clienteDoc" : "00000000",
+        "clienteNombre" : "Cliente Varios",
+        "detalles" : [ {
+          "CategoriaID" : 1,
+          "Monto" : 20.0
+        } ],
+        "pagos" : [ {
+          "FormaPago" : "EFECTIVO",
+          "Monto" : 20.0
+        } ]
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "Mensaje" : "CAJA CERRADA: Debe abrir caja antes de vender.",
+        "Status" : "ERROR"
+      }
+    }
+  }, {
+    "id" : "S34",
+    "endpoint" : "POST /api/caja/abrir",
+    "descripcion" : "Abrir caja con saldo inicial (C2 lo ignora)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/caja/abrir",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "saldoInicial" : 100.5
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "mensaje" : "Caja abierta exitosamente"
+      }
+    }
+  }, {
+    "id" : "S35",
+    "endpoint" : "POST /api/caja/abrir",
+    "descripcion" : "Abrir caja ya abierta",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/caja/abrir",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "saldoInicial" : 5
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "⚠️ Ya tienes una caja ABIERTA. Debes cerrar la actual antes de abrir una nueva."
+      }
+    }
+  }, {
+    "id" : "S36",
+    "endpoint" : "GET /api/caja/estado/{usuarioID}",
+    "descripcion" : "Estado con caja abierta (incluye hash de contrasena)",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/caja/estado/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "sesion" : {
+          "sesionID" : 2,
+          "usuario" : {
+            "usuarioID" : 2,
+            "rol" : {
+              "rolID" : 2,
+              "nombre" : "CAJERO",
+              "descripcion" : "Cajero C2"
+            },
+            "nombreCompleto" : "Cajera Cliente Dos",
+            "username" : "cajero2",
+            "password" : "$2a$10$7ZQyKKL5w272ZpcjJCWpn.mjNRlMoanUNjlqZXHbkSKodckJG57Hu",
+            "activo" : true,
+            "fechaRegistro" : "<FECHA_HORA>"
+          },
+          "turnoID" : 2,
+          "fechaInicio" : "<FECHA_HORA>",
+          "estado" : "ABIERTO"
+        },
+        "estado" : "ABIERTO"
+      }
+    }
+  }, {
+    "id" : "S37",
+    "endpoint" : "POST /api/ventas/registrar",
+    "descripcion" : "EFECTIVO sin N° operacion (C1 acepta, C2 rechaza)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/registrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "tipoComprobanteID" : 1,
+        "clienteDoc" : "00000000",
+        "clienteNombre" : "Cliente Varios",
+        "detalles" : [ {
+          "CategoriaID" : 1,
+          "Monto" : 20.0
+        } ],
+        "pagos" : [ {
+          "FormaPago" : "EFECTIVO",
+          "Monto" : 20.0
+        } ]
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "Mensaje" : "ERROR: Ingrese N° Operación para EFECTIVO",
+        "Status" : "ERROR"
+      }
+    }
+  }, {
+    "id" : "S38",
+    "endpoint" : "POST /api/ventas/registrar",
+    "descripcion" : "YAPE sin N° operacion",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/registrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "tipoComprobanteID" : 1,
+        "clienteDoc" : "00000000",
+        "clienteNombre" : "Cliente Varios",
+        "detalles" : [ {
+          "CategoriaID" : 1,
+          "Monto" : 15
+        } ],
+        "pagos" : [ {
+          "FormaPago" : "YAPE",
+          "Monto" : 15,
+          "EntidadID" : 2
+        } ]
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "Mensaje" : "ERROR: Ingrese N° Operación para YAPE",
+        "Status" : "ERROR"
+      }
+    }
+  }, {
+    "id" : "S39",
+    "endpoint" : "POST /api/ventas/registrar",
+    "descripcion" : "TRANSFERENCIA sin titular",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/registrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "tipoComprobanteID" : 1,
+        "clienteDoc" : "00000000",
+        "clienteNombre" : "Cliente Varios",
+        "detalles" : [ {
+          "CategoriaID" : 1,
+          "Monto" : 30
+        } ],
+        "pagos" : [ {
+          "FormaPago" : "TRANSFERENCIA",
+          "Monto" : 30,
+          "EntidadID" : 1,
+          "NumOperacion" : "OP-1"
+        } ]
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "Mensaje" : "ERROR: Ingrese el Nombre del Titular para la Transferencia",
+        "Status" : "ERROR"
+      }
+    }
+  }, {
+    "id" : "S40",
+    "endpoint" : "POST /api/ventas/registrar",
+    "descripcion" : "TARJETA con N° operacion y comprobante externo",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/registrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "tipoComprobanteID" : 2,
+        "clienteDoc" : "12345678",
+        "clienteNombre" : "Ana Perez",
+        "comprobanteExterno" : "EXT-001",
+        "detalles" : [ {
+          "CategoriaID" : 2,
+          "Monto" : 45.5
+        } ],
+        "pagos" : [ {
+          "FormaPago" : "TARJETA",
+          "Monto" : 45.5,
+          "EntidadID" : 1,
+          "NumOperacion" : "LOTE-123"
+        } ]
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "status" : "OK",
+        "mensaje" : "Venta registrada correctamente",
+        "ventaid" : 1,
+        "comprobante" : "B201-000001",
+        "total" : 45.5
+      }
+    }
+  }, {
+    "id" : "S41",
+    "endpoint" : "POST /api/ventas/registrar",
+    "descripcion" : "TRANSFERENCIA completa con dos detalles",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/registrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "tipoComprobanteID" : 1,
+        "clienteDoc" : "87654321",
+        "clienteNombre" : "Luis Diaz",
+        "detalles" : [ {
+          "CategoriaID" : 1,
+          "Monto" : 10
+        }, {
+          "CategoriaID" : 2,
+          "Monto" : 25
+        } ],
+        "pagos" : [ {
+          "FormaPago" : "TRANSFERENCIA",
+          "Monto" : 35,
+          "EntidadID" : 1,
+          "NumOperacion" : "TRX-789",
+          "NombreTitular" : "Luis Diaz"
+        } ]
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "status" : "OK",
+        "mensaje" : "Venta registrada correctamente",
+        "ventaid" : 2,
+        "comprobante" : "T201-000001",
+        "total" : 35
+      }
+    }
+  }, {
+    "id" : "S42",
+    "endpoint" : "POST /api/ventas/registrar",
+    "descripcion" : "Venta sin detalles (error de la funcion de BD)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/registrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "tipoComprobanteID" : 1,
+        "clienteDoc" : "00000000",
+        "clienteNombre" : "Cliente Varios",
+        "detalles" : [ ],
+        "pagos" : [ {
+          "FormaPago" : "TARJETA",
+          "Monto" : 5,
+          "NumOperacion" : "X-1"
+        } ]
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "Mensaje" : "Error: Debe registrar al menos un concepto de venta",
+        "Status" : "ERROR"
+      }
+    }
+  }, {
+    "id" : "S43",
+    "endpoint" : "GET /api/ventas/historial/{usuarioID}",
+    "descripcion" : "Historial del dia",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/ventas/historial/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "ventaid" : 2,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "T201-000001",
+        "clientedoc" : "87654321",
+        "clientenombre" : "Luis Diaz",
+        "total" : 35.0,
+        "estado" : "PAGADO",
+        "cajero" : "Cajera Cliente Dos",
+        "formaspago" : "TRANSFERENCIA"
+      }, {
+        "ventaid" : 1,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "B201-000001",
+        "clientedoc" : "12345678",
+        "clientenombre" : "Ana Perez",
+        "total" : 45.5,
+        "estado" : "PAGADO",
+        "cajero" : "Cajera Cliente Dos",
+        "formaspago" : "TARJETA"
+      } ]
+    }
+  }, {
+    "id" : "S44",
+    "endpoint" : "GET /api/ventas/historial/{usuarioID}",
+    "descripcion" : "Historial con filtro",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/ventas/historial/2?filtro=2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "ventaid" : 2,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "T201-000001",
+        "clientedoc" : "87654321",
+        "clientenombre" : "Luis Diaz",
+        "total" : 35.0,
+        "estado" : "PAGADO",
+        "cajero" : "Cajera Cliente Dos",
+        "formaspago" : "TRANSFERENCIA"
+      }, {
+        "ventaid" : 1,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "B201-000001",
+        "clientedoc" : "12345678",
+        "clientenombre" : "Ana Perez",
+        "total" : 45.5,
+        "estado" : "PAGADO",
+        "cajero" : "Cajera Cliente Dos",
+        "formaspago" : "TARJETA"
+      } ]
+    }
+  }, {
+    "id" : "S45",
+    "endpoint" : "GET /api/reportes/cierre-actual/{usuarioID}",
+    "descripcion" : "Cierre actual CON caja (columnas de la funcion)",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cierre-actual/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "turnonombre" : "TARDE C2",
+        "fechaapertura" : "<FECHA_HORA>",
+        "ventasqr" : 0,
+        "ventastransferencia" : 35.0,
+        "ventastarjeta" : 45.5,
+        "totalvendido" : 80.5,
+        "totalanulado" : 0
+      }
+    }
+  }, {
+    "id" : "S46",
+    "endpoint" : "GET /api/reportes/cierre-caja",
+    "descripcion" : "Cierre por query param CON caja",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cierre-caja?usuarioID=2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "turnonombre" : "TARDE C2",
+        "fechaapertura" : "<FECHA_HORA>",
+        "ventasqr" : 0,
+        "ventastransferencia" : 35.0,
+        "ventastarjeta" : 45.5,
+        "totalvendido" : 80.5,
+        "totalanulado" : 0
+      }
+    }
+  }, {
+    "id" : "S47",
+    "endpoint" : "GET /api/reportes/cierre-detalle/{usuarioID}",
+    "descripcion" : "Detalle de transacciones del cierre",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cierre-detalle/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "fechaemision" : "<FECHA_HORA>",
+        "formapago" : "TARJETA",
+        "entidadbancaria" : "INTERBANK C2",
+        "numerooperacion" : "LOTE-123",
+        "titular" : "-",
+        "montopagado" : 45.5
+      }, {
+        "fechaemision" : "<FECHA_HORA>",
+        "formapago" : "TRANSFERENCIA",
+        "entidadbancaria" : "INTERBANK C2",
+        "numerooperacion" : "TRX-789",
+        "titular" : "Luis Diaz",
+        "montopagado" : 35.0
+      } ]
+    }
+  }, {
+    "id" : "S48",
+    "endpoint" : "GET /api/reportes/graficos-hoy",
+    "descripcion" : "Graficos de hoy",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/graficos-hoy",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "categorias" : [ {
+          "label" : "Depositos C2",
+          "value" : 70.5
+        }, {
+          "label" : "Giros C2",
+          "value" : 10.0
+        } ],
+        "pagos" : [ {
+          "label" : "TARJETA",
+          "value" : 45.5
+        }, {
+          "label" : "TRANSFERENCIA",
+          "value" : 35.0
+        } ]
+      }
+    }
+  }, {
+    "id" : "S49",
+    "endpoint" : "GET /api/reportes/graficos-hoy",
+    "descripcion" : "Graficos por usuario y fecha",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/graficos-hoy?usuarioID=2&fecha={hoy}",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "categorias" : [ {
+          "label" : "Depositos C2",
+          "value" : 70.5
+        }, {
+          "label" : "Giros C2",
+          "value" : 10.0
+        } ],
+        "pagos" : [ {
+          "label" : "TARJETA",
+          "value" : 45.5
+        }, {
+          "label" : "TRANSFERENCIA",
+          "value" : 35.0
+        } ]
+      }
+    }
+  }, {
+    "id" : "S50",
+    "endpoint" : "GET /api/reportes/ventas",
+    "descripcion" : "Reporte de ventas de hoy",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/ventas",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "ventaid" : 1,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "B201-000001",
+        "cajero" : "Cajera Cliente Dos",
+        "cliente" : "Ana Perez",
+        "categoria" : "Depositos C2",
+        "monto" : 45.5,
+        "formaspago" : "TARJETA",
+        "estado" : "PAGADO"
+      }, {
+        "ventaid" : 2,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "T201-000001",
+        "cajero" : "Cajera Cliente Dos",
+        "cliente" : "Luis Diaz",
+        "categoria" : "Giros C2",
+        "monto" : 10.0,
+        "formaspago" : "TRANSFERENCIA",
+        "estado" : "PAGADO"
+      }, {
+        "ventaid" : 2,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "T201-000001",
+        "cajero" : "Cajera Cliente Dos",
+        "cliente" : "Luis Diaz",
+        "categoria" : "Depositos C2",
+        "monto" : 25.0,
+        "formaspago" : "TRANSFERENCIA",
+        "estado" : "PAGADO"
+      } ]
+    }
+  }, {
+    "id" : "S51",
+    "endpoint" : "GET /api/reportes/ventas",
+    "descripcion" : "Reporte de ventas con rango y usuario",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/ventas?inicio={hoy}&fin={hoy}&usuarioID=2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "ventaid" : 1,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "B201-000001",
+        "cajero" : "Cajera Cliente Dos",
+        "cliente" : "Ana Perez",
+        "categoria" : "Depositos C2",
+        "monto" : 45.5,
+        "formaspago" : "TARJETA",
+        "estado" : "PAGADO"
+      }, {
+        "ventaid" : 2,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "T201-000001",
+        "cajero" : "Cajera Cliente Dos",
+        "cliente" : "Luis Diaz",
+        "categoria" : "Giros C2",
+        "monto" : 10.0,
+        "formaspago" : "TRANSFERENCIA",
+        "estado" : "PAGADO"
+      }, {
+        "ventaid" : 2,
+        "fechaemision" : "<FECHA_HORA>",
+        "comprobante" : "T201-000001",
+        "cajero" : "Cajera Cliente Dos",
+        "cliente" : "Luis Diaz",
+        "categoria" : "Depositos C2",
+        "monto" : 25.0,
+        "formaspago" : "TRANSFERENCIA",
+        "estado" : "PAGADO"
+      } ]
+    }
+  }, {
+    "id" : "S52",
+    "endpoint" : "GET /api/reportes/ventas",
+    "descripcion" : "Reporte de ventas con fecha invalida",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/ventas?inicio=hoy",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S53",
+    "endpoint" : "GET /api/reportes/cajas",
+    "descripcion" : "Reporte por cajas de hoy",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cajas",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "sesionid" : 2,
+        "cajero" : "Cajera Cliente Dos",
+        "turno" : "TARDE C2",
+        "fechainicio" : "<FECHA_HORA>",
+        "estado" : "ABIERTO",
+        "cantidadventas" : 2,
+        "totalventas" : 80.5
+      } ]
+    }
+  }, {
+    "id" : "S54",
+    "endpoint" : "GET /api/reportes/cajas",
+    "descripcion" : "Reporte por cajas con rango y usuario",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cajas?inicio={hoy}&fin={hoy}&usuarioID=2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : [ {
+        "sesionid" : 2,
+        "cajero" : "Cajera Cliente Dos",
+        "turno" : "TARDE C2",
+        "fechainicio" : "<FECHA_HORA>",
+        "estado" : "ABIERTO",
+        "cantidadventas" : 2,
+        "totalventas" : 80.5
+      } ]
+    }
+  }, {
+    "id" : "S55",
+    "endpoint" : "POST /api/ventas/anular",
+    "descripcion" : "Anular venta 1",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/anular",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "ventaID" : 1,
+        "usuarioID" : 1,
+        "motivo" : "Prueba de contrato"
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "status" : "OK",
+        "mensaje" : "Venta anulada correctamente",
+        "ventaid" : 1
+      }
+    }
+  }, {
+    "id" : "S56",
+    "endpoint" : "POST /api/ventas/anular",
+    "descripcion" : "Anular de nuevo la venta 1",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/anular",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "ventaID" : 1,
+        "usuarioID" : 1,
+        "motivo" : "Otra vez"
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "Error al anular: La venta 1 ya se encuentra anulada"
+      }
+    }
+  }, {
+    "id" : "S57",
+    "endpoint" : "POST /api/ventas/anular",
+    "descripcion" : "Anular venta inexistente",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/ventas/anular",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "ventaID" : 999,
+        "usuarioID" : 1
+      }
+    },
+    "respuesta" : {
+      "status" : 400,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "error" : "Error al anular: La venta 999 no existe"
+      }
+    }
+  }, {
+    "id" : "S58",
+    "endpoint" : "GET /api/reportes/cierre-actual/{usuarioID}",
+    "descripcion" : "Cierre actual tras anular",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/reportes/cierre-actual/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "turnonombre" : "TARDE C2",
+        "fechaapertura" : "<FECHA_HORA>",
+        "ventasqr" : 0,
+        "ventastransferencia" : 35.0,
+        "ventastarjeta" : 0,
+        "totalvendido" : 35.0,
+        "totalanulado" : 45.5
+      }
+    }
+  }, {
+    "id" : "S59",
+    "endpoint" : "POST /api/caja/cerrar",
+    "descripcion" : "Cerrar caja (C2 ignora el saldo)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/caja/cerrar",
+      "token" : "VALIDO",
+      "cuerpo" : {
+        "usuarioID" : 2,
+        "saldoFinalReal" : 150
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "status" : "OK",
+        "mensaje" : "Caja cerrada correctamente",
+        "sesionid" : 2,
+        "ventasqr" : 0,
+        "ventastransferencia" : 35.0,
+        "ventastarjeta" : 0,
+        "totalvendido" : 35.0
+      }
+    }
+  }, {
+    "id" : "S60",
+    "endpoint" : "GET /api/caja/estado/{usuarioID}",
+    "descripcion" : "Estado tras cerrar",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/caja/estado/2",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : null,
+      "cuerpo" : {
+        "mensaje" : "Caja cerrada",
+        "estado" : "CERRADO"
+      }
+    }
+  }, {
+    "id" : "S61",
+    "endpoint" : "GET /actuator/health",
+    "descripcion" : "Health de actuator con token",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/actuator/health",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/vnd.spring-boot.actuator.v3+json",
+      "cors" : null,
+      "cuerpo" : {
+        "status" : "UP"
+      }
+    }
+  }, {
+    "id" : "S62",
+    "endpoint" : "GET /api/no-existe",
+    "descripcion" : "Ruta inexistente",
+    "peticion" : {
+      "metodo" : "GET",
+      "ruta" : "/api/no-existe",
+      "token" : "VALIDO"
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S63",
+    "endpoint" : "OPTIONS /api/auth/login",
+    "descripcion" : "Preflight CORS desde https://jesus9rojas.github.io",
+    "peticion" : {
+      "metodo" : "OPTIONS",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : null,
+      "cors" : "https://jesus9rojas.github.io",
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S64",
+    "endpoint" : "OPTIONS /api/auth/login",
+    "descripcion" : "Preflight CORS desde https://ansufati2211.github.io",
+    "peticion" : {
+      "metodo" : "OPTIONS",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO"
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : null,
+      "cors" : "https://ansufati2211.github.io",
+      "cuerpo" : null
+    }
+  }, {
+    "id" : "S65",
+    "endpoint" : "OPTIONS /api/auth/login",
+    "descripcion" : "Preflight CORS desde https://sitio-no-permitido.example",
+    "peticion" : {
+      "metodo" : "OPTIONS",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO"
+    },
+    "respuesta" : {
+      "status" : 403,
+      "contentType" : null,
+      "cors" : null,
+      "cuerpo" : "Invalid CORS request"
+    }
+  }, {
+    "id" : "S66",
+    "endpoint" : "POST /api/auth/login",
+    "descripcion" : "Login real con Origin permitido (CORS)",
+    "peticion" : {
+      "metodo" : "POST",
+      "ruta" : "/api/auth/login",
+      "token" : "NINGUNO",
+      "cuerpo" : {
+        "username" : "cajero2",
+        "password" : "Clave-Prueba-123"
+      }
+    },
+    "respuesta" : {
+      "status" : 200,
+      "contentType" : "application/json",
+      "cors" : "https://jesus9rojas.github.io",
+      "cuerpo" : {
+        "Mensaje" : "Login Exitoso",
+        "Username" : "cajero2",
+        "NombreCompleto" : "Cajera Cliente Dos",
+        "Token" : "token-temporal-hasta-implementar-jwt",
+        "UsuarioID" : 2,
+        "Rol" : "CAJERO"
+      }
+    }
+  } ]
+}

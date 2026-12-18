@@ -1,0 +1,41 @@
+# =====================================================================
+#  PostgreSQL LOCAL para pruebas de contrato. NUNCA apuntar a produccion.
+#  Uso:   docker compose -f docker-compose.local.yml --env-file .env.local up -d
+#  Las variables salen de .env.local (no se versiona; ver .env.example).
+#  SSL activado con un certificado autofirmado local, porque la app exige
+#  sslmode=require (igual que en Railway). El certificado lo genera
+#  tests/contratos/ejecutar-contratos.sh en tests/db/ssl/ (ignorado por git).
+# =====================================================================
+name: ${LOCAL_DB_PROYECTO:-fastcash-local}
+
+services:
+  db-local:
+    image: postgres:15-alpine
+    container_name: ${LOCAL_DB_CONTENEDOR:-fastcash-db-local}
+    environment:
+      POSTGRES_DB: ${LOCAL_DB_NAME:?Falta LOCAL_DB_NAME en .env.local}
+      POSTGRES_USER: ${LOCAL_DB_USER:?Falta LOCAL_DB_USER en .env.local}
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?Falta LOCAL_DB_PASSWORD en .env.local}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    ports:
+      - "127.0.0.1:${LOCAL_DB_PORT:-55432}:5432"
+    volumes:
+      # Tablas y funciones SIMULADAS. Para una BD sin nada, apuntar LOCAL_DB_INITDB a una carpeta vacia.
+      - ${LOCAL_DB_INITDB:-./tests/db/initdb}:/docker-entrypoint-initdb.d:ro
+      - ./tests/db/ssl:/ssl-origen:ro
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        cp /ssl-origen/server.crt /ssl-origen/server.key /var/lib/postgresql/ &&
+        chown postgres:postgres /var/lib/postgresql/server.crt /var/lib/postgresql/server.key &&
+        chmod 600 /var/lib/postgresql/server.key &&
+        exec docker-entrypoint.sh postgres -c ssl=on
+        -c ssl_cert_file=/var/lib/postgresql/server.crt
+        -c ssl_key_file=/var/lib/postgresql/server.key
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

@@ -31,3 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secretos y entorno local (nunca versionar) ###
+.env
+.env.*
+!.env.example
+
+### Certificado SSL autofirmado de la BD local de pruebas ###
+tests/db/ssl/
