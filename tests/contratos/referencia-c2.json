@@ -19,11 +19,11 @@
       "cors" : null,
       "cuerpo" : {
         "Mensaje" : "Login Exitoso",
-        "Username" : "cajero2",
         "NombreCompleto" : "Cajera Cliente Dos",
+        "Rol" : "CAJERO",
         "Token" : "token-temporal-hasta-implementar-jwt",
-        "UsuarioID" : 2,
-        "Rol" : "CAJERO"
+        "Username" : "cajero2",
+        "UsuarioID" : 2
       }
     }
   }, {
@@ -173,13 +173,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "rolID" : 1,
+        "descripcion" : "Administrador C2",
         "nombre" : "ADMIN",
-        "descripcion" : "Administrador C2"
+        "rolID" : 1
       }, {
-        "rolID" : 2,
+        "descripcion" : "Cajero C2",
         "nombre" : "CAJERO",
-        "descripcion" : "Cajero C2"
+        "rolID" : 2
       } ]
     }
   }, {
@@ -196,17 +196,17 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "turnoID" : 1,
-        "nombre" : "DIA C2",
-        "horaInicio" : "08:00:00",
+        "activo" : true,
         "horaFin" : "16:00:00",
-        "activo" : true
+        "horaInicio" : "08:00:00",
+        "nombre" : "DIA C2",
+        "turnoID" : 1
       }, {
-        "turnoID" : 2,
-        "nombre" : "TARDE C2",
-        "horaInicio" : "16:00:00",
+        "activo" : true,
         "horaFin" : "22:00:00",
-        "activo" : true
+        "horaInicio" : "16:00:00",
+        "nombre" : "TARDE C2",
+        "turnoID" : 2
       } ]
     }
   }, {
@@ -223,17 +223,17 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
+        "activo" : true,
         "categoriaID" : 1,
-        "nombre" : "Giros C2",
-        "activo" : true
+        "nombre" : "Giros C2"
       }, {
+        "activo" : true,
         "categoriaID" : 2,
-        "nombre" : "Depositos C2",
-        "activo" : true
+        "nombre" : "Depositos C2"
       }, {
+        "activo" : false,
         "categoriaID" : 3,
-        "nombre" : "Antigua C2",
-        "activo" : false
+        "nombre" : "Antigua C2"
       } ]
     }
   }, {
@@ -250,15 +250,15 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
+        "activo" : true,
         "entidadID" : 1,
         "nombre" : "INTERBANK C2",
-        "tipo" : "BANCO",
-        "activo" : true
+        "tipo" : "BANCO"
       }, {
+        "activo" : true,
         "entidadID" : 2,
         "nombre" : "PLIN C2",
-        "tipo" : "BILLETERA",
-        "activo" : true
+        "tipo" : "BILLETERA"
       } ]
     }
   }, {
@@ -278,9 +278,9 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : true,
         "categoriaID" : 4,
-        "nombre" : "Nueva categoria",
-        "activo" : true
+        "nombre" : "Nueva categoria"
       }
     }
   }, {
@@ -301,9 +301,9 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : false,
         "categoriaID" : 4,
-        "nombre" : "Categoria editada",
-        "activo" : false
+        "nombre" : "Categoria editada"
       }
     }
   }, {
@@ -342,10 +342,10 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : true,
         "entidadID" : 3,
         "nombre" : "Nueva entidad",
-        "tipo" : "BANCO",
-        "activo" : true
+        "tipo" : "BANCO"
       }
     }
   }, {
@@ -367,10 +367,10 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : true,
         "entidadID" : 3,
         "nombre" : "Entidad editada",
-        "tipo" : "BILLETERA",
-        "activo" : true
+        "tipo" : "BILLETERA"
       }
     }
   }, {
@@ -406,29 +406,29 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "usuarioid" : 1,
+        "activo" : true,
         "nombrecompleto" : "Admin Cliente Dos",
-        "username" : "admin2",
         "rol" : "ADMIN",
-        "activo" : true,
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "admin2",
+        "usuarioid" : 1
       }, {
-        "usuarioid" : 2,
+        "activo" : true,
         "nombrecompleto" : "Cajera Cliente Dos",
-        "username" : "cajero2",
         "rol" : "CAJERO",
-        "activo" : true,
         "turnoactual" : "TARDE C2",
-        "turnoid" : 2
+        "turnoid" : 2,
+        "username" : "cajero2",
+        "usuarioid" : 2
       }, {
-        "usuarioid" : 3,
-        "nombrecompleto" : "Inactivo Cliente Dos",
-        "username" : "inactivo2",
-        "rol" : "CAJERO",
         "activo" : false,
+        "nombrecompleto" : "Inactivo Cliente Dos",
+        "rol" : "CAJERO",
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "inactivo2",
+        "usuarioid" : 3
       } ]
     }
   }, {
@@ -595,37 +595,37 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "usuarioid" : 1,
+        "activo" : true,
         "nombrecompleto" : "Admin Cliente Dos",
-        "username" : "admin2",
         "rol" : "ADMIN",
-        "activo" : true,
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "admin2",
+        "usuarioid" : 1
       }, {
-        "usuarioid" : 2,
+        "activo" : true,
         "nombrecompleto" : "Cajera Cliente Dos",
-        "username" : "cajero2",
         "rol" : "CAJERO",
-        "activo" : true,
         "turnoactual" : "TARDE C2",
-        "turnoid" : 2
+        "turnoid" : 2,
+        "username" : "cajero2",
+        "usuarioid" : 2
       }, {
-        "usuarioid" : 3,
+        "activo" : false,
         "nombrecompleto" : "Inactivo Cliente Dos",
-        "username" : "inactivo2",
         "rol" : "CAJERO",
-        "activo" : false,
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "inactivo2",
+        "usuarioid" : 3
       }, {
-        "usuarioid" : 4,
-        "nombrecompleto" : "Nuevo Cajero Editado",
-        "username" : "nuevo2",
-        "rol" : "CAJERO",
         "activo" : false,
+        "nombrecompleto" : "Nuevo Cajero Editado",
+        "rol" : "CAJERO",
         "turnoactual" : "DIA C2",
-        "turnoid" : 1
+        "turnoid" : 1,
+        "username" : "nuevo2",
+        "usuarioid" : 4
       } ]
     }
   }, {
@@ -642,8 +642,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "mensaje" : "Caja cerrada",
-        "estado" : "CERRADO"
+        "estado" : "CERRADO",
+        "mensaje" : "Caja cerrada"
       }
     }
   }, {
@@ -660,11 +660,11 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "VentasTarjeta" : 0,
-        "VentasQR" : 0,
+        "TotalVendido" : 0,
         "TurnoNombre" : "GENERAL",
-        "VentasTransferencia" : 0,
-        "TotalVendido" : 0
+        "VentasQR" : 0,
+        "VentasTarjeta" : 0,
+        "VentasTransferencia" : 0
       }
     }
   }, {
@@ -681,11 +681,11 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "VentasTarjeta" : 0,
-        "VentasQR" : 0,
+        "TotalVendido" : 0,
         "TurnoNombre" : "GENERAL",
-        "VentasTransferencia" : 0,
-        "TotalVendido" : 0
+        "VentasQR" : 0,
+        "VentasTarjeta" : 0,
+        "VentasTransferencia" : 0
       }
     }
   }, {
@@ -812,26 +812,26 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "estado" : "ABIERTO",
         "sesion" : {
-          "sesionID" : 2,
-          "usuario" : {
-            "usuarioID" : 2,
-            "rol" : {
-              "rolID" : 2,
-              "nombre" : "CAJERO",
-              "descripcion" : "Cajero C2"
-            },
-            "nombreCompleto" : "Cajera Cliente Dos",
-            "username" : "cajero2",
-            "password" : "$2a$10$7ZQyKKL5w272ZpcjJCWpn.mjNRlMoanUNjlqZXHbkSKodckJG57Hu",
-            "activo" : true,
-            "fechaRegistro" : "<FECHA_HORA>"
-          },
-          "turnoID" : 2,
+          "estado" : "ABIERTO",
           "fechaInicio" : "<FECHA_HORA>",
-          "estado" : "ABIERTO"
-        },
-        "estado" : "ABIERTO"
+          "sesionID" : 2,
+          "turnoID" : 2,
+          "usuario" : {
+            "activo" : true,
+            "fechaRegistro" : "<FECHA_HORA>",
+            "nombreCompleto" : "Cajera Cliente Dos",
+            "password" : "$2a$10$7ZQyKKL5w272ZpcjJCWpn.mjNRlMoanUNjlqZXHbkSKodckJG57Hu",
+            "rol" : {
+              "descripcion" : "Cajero C2",
+              "nombre" : "CAJERO",
+              "rolID" : 2
+            },
+            "username" : "cajero2",
+            "usuarioID" : 2
+          }
+        }
       }
     }
   }, {
@@ -964,11 +964,11 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Venta registrada correctamente",
-        "ventaid" : 1,
         "comprobante" : "B201-000001",
-        "total" : 45.5
+        "mensaje" : "Venta registrada correctamente",
+        "status" : "OK",
+        "total" : 45.5,
+        "ventaid" : 1
       }
     }
   }, {
@@ -1005,11 +1005,11 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Venta registrada correctamente",
-        "ventaid" : 2,
         "comprobante" : "T201-000001",
-        "total" : 35
+        "mensaje" : "Venta registrada correctamente",
+        "status" : "OK",
+        "total" : 35,
+        "ventaid" : 2
       }
     }
   }, {
@@ -1056,25 +1056,25 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T201-000001",
+        "cajero" : "Cajera Cliente Dos",
         "clientedoc" : "87654321",
         "clientenombre" : "Luis Diaz",
-        "total" : 35.0,
+        "comprobante" : "T201-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Dos",
-        "formaspago" : "TRANSFERENCIA"
-      }, {
-        "ventaid" : 1,
         "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B201-000001",
+        "formaspago" : "TRANSFERENCIA",
+        "total" : 35.0,
+        "ventaid" : 2
+      }, {
+        "cajero" : "Cajera Cliente Dos",
         "clientedoc" : "12345678",
         "clientenombre" : "Ana Perez",
-        "total" : 45.5,
+        "comprobante" : "B201-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Dos",
-        "formaspago" : "TARJETA"
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "TARJETA",
+        "total" : 45.5,
+        "ventaid" : 1
       } ]
     }
   }, {
@@ -1091,25 +1091,25 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T201-000001",
+        "cajero" : "Cajera Cliente Dos",
         "clientedoc" : "87654321",
         "clientenombre" : "Luis Diaz",
-        "total" : 35.0,
+        "comprobante" : "T201-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Dos",
-        "formaspago" : "TRANSFERENCIA"
-      }, {
-        "ventaid" : 1,
         "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B201-000001",
+        "formaspago" : "TRANSFERENCIA",
+        "total" : 35.0,
+        "ventaid" : 2
+      }, {
+        "cajero" : "Cajera Cliente Dos",
         "clientedoc" : "12345678",
         "clientenombre" : "Ana Perez",
-        "total" : 45.5,
+        "comprobante" : "B201-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Dos",
-        "formaspago" : "TARJETA"
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "TARJETA",
+        "total" : 45.5,
+        "ventaid" : 1
       } ]
     }
   }, {
@@ -1126,13 +1126,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "turnonombre" : "TARDE C2",
         "fechaapertura" : "<FECHA_HORA>",
-        "ventasqr" : 0,
-        "ventastransferencia" : 35.0,
-        "ventastarjeta" : 45.5,
+        "totalanulado" : 0,
         "totalvendido" : 80.5,
-        "totalanulado" : 0
+        "turnonombre" : "TARDE C2",
+        "ventasqr" : 0,
+        "ventastarjeta" : 45.5,
+        "ventastransferencia" : 35.0
       }
     }
   }, {
@@ -1149,13 +1149,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "turnonombre" : "TARDE C2",
         "fechaapertura" : "<FECHA_HORA>",
-        "ventasqr" : 0,
-        "ventastransferencia" : 35.0,
-        "ventastarjeta" : 45.5,
+        "totalanulado" : 0,
         "totalvendido" : 80.5,
-        "totalanulado" : 0
+        "turnonombre" : "TARDE C2",
+        "ventasqr" : 0,
+        "ventastarjeta" : 45.5,
+        "ventastransferencia" : 35.0
       }
     }
   }, {
@@ -1172,19 +1172,19 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
+        "entidadbancaria" : "INTERBANK C2",
         "fechaemision" : "<FECHA_HORA>",
         "formapago" : "TARJETA",
-        "entidadbancaria" : "INTERBANK C2",
+        "montopagado" : 45.5,
         "numerooperacion" : "LOTE-123",
-        "titular" : "-",
-        "montopagado" : 45.5
+        "titular" : "-"
       }, {
+        "entidadbancaria" : "INTERBANK C2",
         "fechaemision" : "<FECHA_HORA>",
         "formapago" : "TRANSFERENCIA",
-        "entidadbancaria" : "INTERBANK C2",
+        "montopagado" : 35.0,
         "numerooperacion" : "TRX-789",
-        "titular" : "Luis Diaz",
-        "montopagado" : 35.0
+        "titular" : "Luis Diaz"
       } ]
     }
   }, {
@@ -1261,35 +1261,35 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 1,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B201-000001",
         "cajero" : "Cajera Cliente Dos",
+        "categoria" : "Depositos C2",
         "cliente" : "Ana Perez",
-        "categoria" : "Depositos C2",
-        "monto" : 45.5,
+        "comprobante" : "B201-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TARJETA",
-        "estado" : "PAGADO"
+        "monto" : 45.5,
+        "ventaid" : 1
       }, {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T201-000001",
         "cajero" : "Cajera Cliente Dos",
-        "cliente" : "Luis Diaz",
         "categoria" : "Giros C2",
-        "monto" : 10.0,
-        "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
-      }, {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T201-000001",
-        "cajero" : "Cajera Cliente Dos",
         "cliente" : "Luis Diaz",
-        "categoria" : "Depositos C2",
-        "monto" : 25.0,
+        "comprobante" : "T201-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
+        "monto" : 10.0,
+        "ventaid" : 2
+      }, {
+        "cajero" : "Cajera Cliente Dos",
+        "categoria" : "Depositos C2",
+        "cliente" : "Luis Diaz",
+        "comprobante" : "T201-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "TRANSFERENCIA",
+        "monto" : 25.0,
+        "ventaid" : 2
       } ]
     }
   }, {
@@ -1306,35 +1306,35 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 1,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B201-000001",
         "cajero" : "Cajera Cliente Dos",
+        "categoria" : "Depositos C2",
         "cliente" : "Ana Perez",
-        "categoria" : "Depositos C2",
-        "monto" : 45.5,
+        "comprobante" : "B201-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TARJETA",
-        "estado" : "PAGADO"
+        "monto" : 45.5,
+        "ventaid" : 1
       }, {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T201-000001",
         "cajero" : "Cajera Cliente Dos",
-        "cliente" : "Luis Diaz",
         "categoria" : "Giros C2",
-        "monto" : 10.0,
-        "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
-      }, {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T201-000001",
-        "cajero" : "Cajera Cliente Dos",
         "cliente" : "Luis Diaz",
-        "categoria" : "Depositos C2",
-        "monto" : 25.0,
+        "comprobante" : "T201-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
+        "monto" : 10.0,
+        "ventaid" : 2
+      }, {
+        "cajero" : "Cajera Cliente Dos",
+        "categoria" : "Depositos C2",
+        "cliente" : "Luis Diaz",
+        "comprobante" : "T201-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "TRANSFERENCIA",
+        "monto" : 25.0,
+        "ventaid" : 2
       } ]
     }
   }, {
@@ -1366,13 +1366,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "sesionid" : 2,
         "cajero" : "Cajera Cliente Dos",
-        "turno" : "TARDE C2",
-        "fechainicio" : "<FECHA_HORA>",
-        "estado" : "ABIERTO",
         "cantidadventas" : 2,
-        "totalventas" : 80.5
+        "estado" : "ABIERTO",
+        "fechainicio" : "<FECHA_HORA>",
+        "sesionid" : 2,
+        "totalventas" : 80.5,
+        "turno" : "TARDE C2"
       } ]
     }
   }, {
@@ -1389,13 +1389,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "sesionid" : 2,
         "cajero" : "Cajera Cliente Dos",
-        "turno" : "TARDE C2",
-        "fechainicio" : "<FECHA_HORA>",
-        "estado" : "ABIERTO",
         "cantidadventas" : 2,
-        "totalventas" : 80.5
+        "estado" : "ABIERTO",
+        "fechainicio" : "<FECHA_HORA>",
+        "sesionid" : 2,
+        "totalventas" : 80.5,
+        "turno" : "TARDE C2"
       } ]
     }
   }, {
@@ -1417,8 +1417,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
         "mensaje" : "Venta anulada correctamente",
+        "status" : "OK",
         "ventaid" : 1
       }
     }
@@ -1479,13 +1479,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "turnonombre" : "TARDE C2",
         "fechaapertura" : "<FECHA_HORA>",
-        "ventasqr" : 0,
-        "ventastransferencia" : 35.0,
-        "ventastarjeta" : 0,
+        "totalanulado" : 45.5,
         "totalvendido" : 35.0,
-        "totalanulado" : 45.5
+        "turnonombre" : "TARDE C2",
+        "ventasqr" : 0,
+        "ventastarjeta" : 0,
+        "ventastransferencia" : 35.0
       }
     }
   }, {
@@ -1506,13 +1506,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
         "mensaje" : "Caja cerrada correctamente",
         "sesionid" : 2,
+        "status" : "OK",
+        "totalvendido" : 35.0,
         "ventasqr" : 0,
-        "ventastransferencia" : 35.0,
         "ventastarjeta" : 0,
-        "totalvendido" : 35.0
+        "ventastransferencia" : 35.0
       }
     }
   }, {
@@ -1529,8 +1529,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "mensaje" : "Caja cerrada",
-        "estado" : "CERRADO"
+        "estado" : "CERRADO",
+        "mensaje" : "Caja cerrada"
       }
     }
   }, {
@@ -1629,11 +1629,11 @@
       "cors" : "https://jesus9rojas.github.io",
       "cuerpo" : {
         "Mensaje" : "Login Exitoso",
-        "Username" : "cajero2",
         "NombreCompleto" : "Cajera Cliente Dos",
+        "Rol" : "CAJERO",
         "Token" : "token-temporal-hasta-implementar-jwt",
-        "UsuarioID" : 2,
-        "Rol" : "CAJERO"
+        "Username" : "cajero2",
+        "UsuarioID" : 2
       }
     }
   } ]

@@ -73,8 +73,13 @@ final class ClienteHttp {
 
     static JsonNode normalizar(JsonNode nodo) {
         if (nodo.isObject()) {
+            // Claves en orden alfabetico: los originales usan Map.of, cuyo orden cambia en cada arranque
+            // de la JVM. El orden no es parte del contrato JSON; asi las referencias son reproducibles.
             ObjectNode copia = JsonNodeFactory.instance.objectNode();
-            nodo.fields().forEachRemaining(e -> copia.set(e.getKey(), normalizar(e.getValue())));
+            java.util.List<String> claves = new java.util.ArrayList<>();
+            nodo.fieldNames().forEachRemaining(claves::add);
+            java.util.Collections.sort(claves);
+            claves.forEach(k -> copia.set(k, normalizar(nodo.get(k))));
             return copia;
         }
         if (nodo.isArray()) {

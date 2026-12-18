@@ -19,11 +19,11 @@
       "cors" : null,
       "cuerpo" : {
         "Mensaje" : "Login Exitoso",
-        "Username" : "cajero1",
         "NombreCompleto" : "Cajera Cliente Uno",
+        "Rol" : "CAJERO",
         "Token" : "token-temporal-hasta-implementar-jwt",
-        "UsuarioID" : 2,
-        "Rol" : "CAJERO"
+        "Username" : "cajero1",
+        "UsuarioID" : 2
       }
     }
   }, {
@@ -173,13 +173,13 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "rolID" : 1,
+        "descripcion" : "Administrador C1",
         "nombre" : "ADMIN",
-        "descripcion" : "Administrador C1"
+        "rolID" : 1
       }, {
-        "rolID" : 2,
+        "descripcion" : "Cajero C1",
         "nombre" : "CAJERO",
-        "descripcion" : "Cajero C1"
+        "rolID" : 2
       } ]
     }
   }, {
@@ -196,17 +196,17 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "turnoID" : 1,
-        "nombre" : "MAÑANA",
-        "horaInicio" : "07:00:00",
+        "activo" : true,
         "horaFin" : "15:00:00",
-        "activo" : true
+        "horaInicio" : "07:00:00",
+        "nombre" : "MAÑANA",
+        "turnoID" : 1
       }, {
-        "turnoID" : 2,
-        "nombre" : "NOCHE",
-        "horaInicio" : "15:00:00",
+        "activo" : true,
         "horaFin" : "23:00:00",
-        "activo" : true
+        "horaInicio" : "15:00:00",
+        "nombre" : "NOCHE",
+        "turnoID" : 2
       } ]
     }
   }, {
@@ -223,17 +223,17 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
+        "activo" : true,
         "categoriaID" : 1,
-        "nombre" : "Recargas C1",
-        "activo" : true
+        "nombre" : "Recargas C1"
       }, {
+        "activo" : true,
         "categoriaID" : 2,
-        "nombre" : "Servicios C1",
-        "activo" : true
+        "nombre" : "Servicios C1"
       }, {
+        "activo" : false,
         "categoriaID" : 3,
-        "nombre" : "Antigua C1",
-        "activo" : false
+        "nombre" : "Antigua C1"
       } ]
     }
   }, {
@@ -250,15 +250,15 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
+        "activo" : true,
         "entidadID" : 1,
         "nombre" : "BCP C1",
-        "tipo" : "BANCO",
-        "activo" : true
+        "tipo" : "BANCO"
       }, {
+        "activo" : true,
         "entidadID" : 2,
         "nombre" : "YAPE C1",
-        "tipo" : "BILLETERA",
-        "activo" : true
+        "tipo" : "BILLETERA"
       } ]
     }
   }, {
@@ -278,9 +278,9 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : true,
         "categoriaID" : 4,
-        "nombre" : "Nueva categoria",
-        "activo" : true
+        "nombre" : "Nueva categoria"
       }
     }
   }, {
@@ -301,9 +301,9 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : false,
         "categoriaID" : 4,
-        "nombre" : "Categoria editada",
-        "activo" : false
+        "nombre" : "Categoria editada"
       }
     }
   }, {
@@ -342,10 +342,10 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : true,
         "entidadID" : 3,
         "nombre" : "Nueva entidad",
-        "tipo" : "BANCO",
-        "activo" : true
+        "tipo" : "BANCO"
       }
     }
   }, {
@@ -367,10 +367,10 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
+        "activo" : true,
         "entidadID" : 3,
         "nombre" : "Entidad editada",
-        "tipo" : "BILLETERA",
-        "activo" : true
+        "tipo" : "BILLETERA"
       }
     }
   }, {
@@ -406,29 +406,29 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "usuarioid" : 1,
+        "activo" : true,
         "nombrecompleto" : "Admin Cliente Uno",
-        "username" : "admin1",
         "rol" : "ADMIN",
-        "activo" : true,
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "admin1",
+        "usuarioid" : 1
       }, {
-        "usuarioid" : 2,
+        "activo" : true,
         "nombrecompleto" : "Cajera Cliente Uno",
-        "username" : "cajero1",
         "rol" : "CAJERO",
-        "activo" : true,
         "turnoactual" : "MAÑANA",
-        "turnoid" : 1
+        "turnoid" : 1,
+        "username" : "cajero1",
+        "usuarioid" : 2
       }, {
-        "usuarioid" : 3,
-        "nombrecompleto" : "Inactivo Cliente Uno",
-        "username" : "inactivo1",
-        "rol" : "CAJERO",
         "activo" : false,
+        "nombrecompleto" : "Inactivo Cliente Uno",
+        "rol" : "CAJERO",
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "inactivo1",
+        "usuarioid" : 3
       } ]
     }
   }, {
@@ -453,8 +453,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Usuario creado correctamente"
+        "mensaje" : "Usuario creado correctamente",
+        "status" : "OK"
       }
     }
   }, {
@@ -503,8 +503,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Usuario actualizado correctamente"
+        "mensaje" : "Usuario actualizado correctamente",
+        "status" : "OK"
       }
     }
   }, {
@@ -544,8 +544,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Turno asignado"
+        "mensaje" : "Turno asignado",
+        "status" : "OK"
       }
     }
   }, {
@@ -595,37 +595,37 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "usuarioid" : 1,
+        "activo" : true,
         "nombrecompleto" : "Admin Cliente Uno",
-        "username" : "admin1",
         "rol" : "ADMIN",
-        "activo" : true,
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "admin1",
+        "usuarioid" : 1
       }, {
-        "usuarioid" : 2,
+        "activo" : true,
         "nombrecompleto" : "Cajera Cliente Uno",
+        "rol" : "CAJERO",
+        "turnoactual" : "MAÑANA",
+        "turnoid" : 1,
         "username" : "cajero1",
-        "rol" : "CAJERO",
-        "activo" : true,
-        "turnoactual" : "MAÑANA",
-        "turnoid" : 1
+        "usuarioid" : 2
       }, {
-        "usuarioid" : 3,
+        "activo" : false,
         "nombrecompleto" : "Inactivo Cliente Uno",
-        "username" : "inactivo1",
         "rol" : "CAJERO",
-        "activo" : false,
         "turnoactual" : "Sin Turno",
-        "turnoid" : 0
+        "turnoid" : 0,
+        "username" : "inactivo1",
+        "usuarioid" : 3
       }, {
-        "usuarioid" : 4,
-        "nombrecompleto" : "Nuevo Cajero Editado",
-        "username" : "nuevo1",
-        "rol" : "CAJERO",
         "activo" : false,
+        "nombrecompleto" : "Nuevo Cajero Editado",
+        "rol" : "CAJERO",
         "turnoactual" : "MAÑANA",
-        "turnoid" : 1
+        "turnoid" : 1,
+        "username" : "nuevo1",
+        "usuarioid" : 4
       } ]
     }
   }, {
@@ -661,8 +661,8 @@
       "cors" : null,
       "cuerpo" : {
         "SaldoInicial" : 0,
-        "TurnoNombre" : "GENERAL",
         "TotalVendido" : 0,
+        "TurnoNombre" : "GENERAL",
         "VentasEfectivo" : 0
       }
     }
@@ -681,8 +681,8 @@
       "cors" : null,
       "cuerpo" : {
         "SaldoInicial" : 0,
-        "TurnoNombre" : "GENERAL",
         "TotalVendido" : 0,
+        "TurnoNombre" : "GENERAL",
         "VentasEfectivo" : 0
       }
     }
@@ -750,8 +750,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "Status" : "ERROR",
-        "Mensaje" : "CAJA CERRADA: Debe abrir caja antes de vender."
+        "Mensaje" : "CAJA CERRADA: Debe abrir caja antes de vender.",
+        "Status" : "ERROR"
       }
     }
   }, {
@@ -812,24 +812,24 @@
       "cuerpo" : {
         "estado" : "ABIERTO",
         "sesion" : {
-          "sesionID" : 2,
-          "usuario" : {
-            "usuarioID" : 2,
-            "rol" : {
-              "rolID" : 2,
-              "nombre" : "CAJERO",
-              "descripcion" : "Cajero C1"
-            },
-            "nombreCompleto" : "Cajera Cliente Uno",
-            "username" : "cajero1",
-            "password" : "$2a$10$7ZQyKKL5w272ZpcjJCWpn.mjNRlMoanUNjlqZXHbkSKodckJG57Hu",
-            "activo" : true,
-            "fechaRegistro" : "<FECHA_HORA>"
-          },
-          "turnoID" : 1,
+          "estado" : "ABIERTO",
           "fechaInicio" : "<FECHA_HORA>",
           "saldoInicial" : 100.5,
-          "estado" : "ABIERTO"
+          "sesionID" : 2,
+          "turnoID" : 1,
+          "usuario" : {
+            "activo" : true,
+            "fechaRegistro" : "<FECHA_HORA>",
+            "nombreCompleto" : "Cajera Cliente Uno",
+            "password" : "$2a$10$7ZQyKKL5w272ZpcjJCWpn.mjNRlMoanUNjlqZXHbkSKodckJG57Hu",
+            "rol" : {
+              "descripcion" : "Cajero C1",
+              "nombre" : "CAJERO",
+              "rolID" : 2
+            },
+            "username" : "cajero1",
+            "usuarioID" : 2
+          }
         }
       }
     }
@@ -861,11 +861,11 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Venta registrada correctamente",
-        "ventaid" : 1,
         "comprobante" : "T001-000001",
-        "total" : 20.0
+        "mensaje" : "Venta registrada correctamente",
+        "status" : "OK",
+        "total" : 20.0,
+        "ventaid" : 1
       }
     }
   }, {
@@ -897,8 +897,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "Status" : "ERROR",
-        "Mensaje" : "ERROR: Ingrese N° Operación para YAPE"
+        "Mensaje" : "ERROR: Ingrese N° Operación para YAPE",
+        "Status" : "ERROR"
       }
     }
   }, {
@@ -931,8 +931,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "Status" : "ERROR",
-        "Mensaje" : "ERROR: Ingrese el Nombre del Titular para la Transferencia"
+        "Mensaje" : "ERROR: Ingrese el Nombre del Titular para la Transferencia",
+        "Status" : "ERROR"
       }
     }
   }, {
@@ -966,11 +966,11 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Venta registrada correctamente",
-        "ventaid" : 2,
         "comprobante" : "B001-000001",
-        "total" : 45.5
+        "mensaje" : "Venta registrada correctamente",
+        "status" : "OK",
+        "total" : 45.5,
+        "ventaid" : 2
       }
     }
   }, {
@@ -1007,11 +1007,11 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
-        "mensaje" : "Venta registrada correctamente",
-        "ventaid" : 3,
         "comprobante" : "T001-000002",
-        "total" : 35
+        "mensaje" : "Venta registrada correctamente",
+        "status" : "OK",
+        "total" : 35,
+        "ventaid" : 3
       }
     }
   }, {
@@ -1040,8 +1040,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "Status" : "ERROR",
-        "Mensaje" : "Error: Debe registrar al menos un concepto de venta"
+        "Mensaje" : "Error: Debe registrar al menos un concepto de venta",
+        "Status" : "ERROR"
       }
     }
   }, {
@@ -1058,35 +1058,35 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 3,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000002",
+        "cajero" : "Cajera Cliente Uno",
         "clientedoc" : "87654321",
         "clientenombre" : "Luis Diaz",
-        "total" : 35.0,
+        "comprobante" : "T001-000002",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Uno",
-        "formaspago" : "TRANSFERENCIA"
-      }, {
-        "ventaid" : 2,
         "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B001-000001",
+        "formaspago" : "TRANSFERENCIA",
+        "total" : 35.0,
+        "ventaid" : 3
+      }, {
+        "cajero" : "Cajera Cliente Uno",
         "clientedoc" : "12345678",
         "clientenombre" : "Ana Perez",
-        "total" : 45.5,
+        "comprobante" : "B001-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Uno",
-        "formaspago" : "TARJETA"
-      }, {
-        "ventaid" : 1,
         "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000001",
+        "formaspago" : "TARJETA",
+        "total" : 45.5,
+        "ventaid" : 2
+      }, {
+        "cajero" : "Cajera Cliente Uno",
         "clientedoc" : "00000000",
         "clientenombre" : "Cliente Varios",
-        "total" : 20.0,
+        "comprobante" : "T001-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Uno",
-        "formaspago" : "EFECTIVO"
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "EFECTIVO",
+        "total" : 20.0,
+        "ventaid" : 1
       } ]
     }
   }, {
@@ -1103,35 +1103,35 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 3,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000002",
+        "cajero" : "Cajera Cliente Uno",
         "clientedoc" : "87654321",
         "clientenombre" : "Luis Diaz",
-        "total" : 35.0,
+        "comprobante" : "T001-000002",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Uno",
-        "formaspago" : "TRANSFERENCIA"
-      }, {
-        "ventaid" : 2,
         "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B001-000001",
+        "formaspago" : "TRANSFERENCIA",
+        "total" : 35.0,
+        "ventaid" : 3
+      }, {
+        "cajero" : "Cajera Cliente Uno",
         "clientedoc" : "12345678",
         "clientenombre" : "Ana Perez",
-        "total" : 45.5,
+        "comprobante" : "B001-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Uno",
-        "formaspago" : "TARJETA"
-      }, {
-        "ventaid" : 1,
         "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000001",
+        "formaspago" : "TARJETA",
+        "total" : 45.5,
+        "ventaid" : 2
+      }, {
+        "cajero" : "Cajera Cliente Uno",
         "clientedoc" : "00000000",
         "clientenombre" : "Cliente Varios",
-        "total" : 20.0,
+        "comprobante" : "T001-000001",
         "estado" : "PAGADO",
-        "cajero" : "Cajera Cliente Uno",
-        "formaspago" : "EFECTIVO"
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "EFECTIVO",
+        "total" : 20.0,
+        "ventaid" : 1
       } ]
     }
   }, {
@@ -1148,15 +1148,15 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "turnonombre" : "MAÑANA",
         "fechaapertura" : "<FECHA_HORA>",
-        "saldoinicial" : 100.5,
-        "ventasefectivo" : 20.0,
-        "ventasdigital" : 35.0,
-        "ventastarjeta" : 45.5,
-        "totalvendido" : 100.5,
         "saldoesperadoencaja" : 120.5,
-        "totalanulado" : 0
+        "saldoinicial" : 100.5,
+        "totalanulado" : 0,
+        "totalvendido" : 100.5,
+        "turnonombre" : "MAÑANA",
+        "ventasdigital" : 35.0,
+        "ventasefectivo" : 20.0,
+        "ventastarjeta" : 45.5
       }
     }
   }, {
@@ -1173,15 +1173,15 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "turnonombre" : "MAÑANA",
         "fechaapertura" : "<FECHA_HORA>",
-        "saldoinicial" : 100.5,
-        "ventasefectivo" : 20.0,
-        "ventasdigital" : 35.0,
-        "ventastarjeta" : 45.5,
-        "totalvendido" : 100.5,
         "saldoesperadoencaja" : 120.5,
-        "totalanulado" : 0
+        "saldoinicial" : 100.5,
+        "totalanulado" : 0,
+        "totalvendido" : 100.5,
+        "turnonombre" : "MAÑANA",
+        "ventasdigital" : 35.0,
+        "ventasefectivo" : 20.0,
+        "ventastarjeta" : 45.5
       }
     }
   }, {
@@ -1198,26 +1198,26 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
+        "entidadbancaria" : "-",
         "fechaemision" : "<FECHA_HORA>",
         "formapago" : "EFECTIVO",
-        "entidadbancaria" : "-",
+        "montopagado" : 20.0,
         "numerooperacion" : "-",
-        "titular" : "-",
-        "montopagado" : 20.0
+        "titular" : "-"
       }, {
+        "entidadbancaria" : "BCP C1",
         "fechaemision" : "<FECHA_HORA>",
         "formapago" : "TARJETA",
-        "entidadbancaria" : "BCP C1",
+        "montopagado" : 45.5,
         "numerooperacion" : "LOTE-123",
-        "titular" : "-",
-        "montopagado" : 45.5
+        "titular" : "-"
       }, {
+        "entidadbancaria" : "BCP C1",
         "fechaemision" : "<FECHA_HORA>",
         "formapago" : "TRANSFERENCIA",
-        "entidadbancaria" : "BCP C1",
+        "montopagado" : 35.0,
         "numerooperacion" : "TRX-789",
-        "titular" : "Luis Diaz",
-        "montopagado" : 35.0
+        "titular" : "Luis Diaz"
       } ]
     }
   }, {
@@ -1300,45 +1300,45 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 1,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000001",
         "cajero" : "Cajera Cliente Uno",
+        "categoria" : "Recargas C1",
         "cliente" : "Cliente Varios",
-        "categoria" : "Recargas C1",
-        "monto" : 20.0,
+        "comprobante" : "T001-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "EFECTIVO",
-        "estado" : "PAGADO"
+        "monto" : 20.0,
+        "ventaid" : 1
       }, {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B001-000001",
         "cajero" : "Cajera Cliente Uno",
+        "categoria" : "Servicios C1",
         "cliente" : "Ana Perez",
-        "categoria" : "Servicios C1",
-        "monto" : 45.5,
+        "comprobante" : "B001-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TARJETA",
-        "estado" : "PAGADO"
+        "monto" : 45.5,
+        "ventaid" : 2
       }, {
-        "ventaid" : 3,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000002",
         "cajero" : "Cajera Cliente Uno",
-        "cliente" : "Luis Diaz",
         "categoria" : "Recargas C1",
-        "monto" : 10.0,
-        "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
-      }, {
-        "ventaid" : 3,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000002",
-        "cajero" : "Cajera Cliente Uno",
         "cliente" : "Luis Diaz",
-        "categoria" : "Servicios C1",
-        "monto" : 25.0,
+        "comprobante" : "T001-000002",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
+        "monto" : 10.0,
+        "ventaid" : 3
+      }, {
+        "cajero" : "Cajera Cliente Uno",
+        "categoria" : "Servicios C1",
+        "cliente" : "Luis Diaz",
+        "comprobante" : "T001-000002",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "TRANSFERENCIA",
+        "monto" : 25.0,
+        "ventaid" : 3
       } ]
     }
   }, {
@@ -1355,45 +1355,45 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "ventaid" : 1,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000001",
         "cajero" : "Cajera Cliente Uno",
+        "categoria" : "Recargas C1",
         "cliente" : "Cliente Varios",
-        "categoria" : "Recargas C1",
-        "monto" : 20.0,
+        "comprobante" : "T001-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "EFECTIVO",
-        "estado" : "PAGADO"
+        "monto" : 20.0,
+        "ventaid" : 1
       }, {
-        "ventaid" : 2,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "B001-000001",
         "cajero" : "Cajera Cliente Uno",
+        "categoria" : "Servicios C1",
         "cliente" : "Ana Perez",
-        "categoria" : "Servicios C1",
-        "monto" : 45.5,
+        "comprobante" : "B001-000001",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TARJETA",
-        "estado" : "PAGADO"
+        "monto" : 45.5,
+        "ventaid" : 2
       }, {
-        "ventaid" : 3,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000002",
         "cajero" : "Cajera Cliente Uno",
-        "cliente" : "Luis Diaz",
         "categoria" : "Recargas C1",
-        "monto" : 10.0,
-        "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
-      }, {
-        "ventaid" : 3,
-        "fechaemision" : "<FECHA_HORA>",
-        "comprobante" : "T001-000002",
-        "cajero" : "Cajera Cliente Uno",
         "cliente" : "Luis Diaz",
-        "categoria" : "Servicios C1",
-        "monto" : 25.0,
+        "comprobante" : "T001-000002",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
         "formaspago" : "TRANSFERENCIA",
-        "estado" : "PAGADO"
+        "monto" : 10.0,
+        "ventaid" : 3
+      }, {
+        "cajero" : "Cajera Cliente Uno",
+        "categoria" : "Servicios C1",
+        "cliente" : "Luis Diaz",
+        "comprobante" : "T001-000002",
+        "estado" : "PAGADO",
+        "fechaemision" : "<FECHA_HORA>",
+        "formaspago" : "TRANSFERENCIA",
+        "monto" : 25.0,
+        "ventaid" : 3
       } ]
     }
   }, {
@@ -1425,14 +1425,14 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "sesionid" : 2,
         "cajero" : "Cajera Cliente Uno",
-        "turno" : "MAÑANA",
+        "cantidadventas" : 3,
+        "estado" : "ABIERTO",
         "fechainicio" : "<FECHA_HORA>",
         "saldoinicial" : 100.5,
-        "estado" : "ABIERTO",
-        "cantidadventas" : 3,
-        "totalventas" : 100.5
+        "sesionid" : 2,
+        "totalventas" : 100.5,
+        "turno" : "MAÑANA"
       } ]
     }
   }, {
@@ -1449,14 +1449,14 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : [ {
-        "sesionid" : 2,
         "cajero" : "Cajera Cliente Uno",
-        "turno" : "MAÑANA",
+        "cantidadventas" : 3,
+        "estado" : "ABIERTO",
         "fechainicio" : "<FECHA_HORA>",
         "saldoinicial" : 100.5,
-        "estado" : "ABIERTO",
-        "cantidadventas" : 3,
-        "totalventas" : 100.5
+        "sesionid" : 2,
+        "totalventas" : 100.5,
+        "turno" : "MAÑANA"
       } ]
     }
   }, {
@@ -1478,8 +1478,8 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
         "mensaje" : "Venta anulada correctamente",
+        "status" : "OK",
         "ventaid" : 1
       }
     }
@@ -1540,15 +1540,15 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "turnonombre" : "MAÑANA",
         "fechaapertura" : "<FECHA_HORA>",
-        "saldoinicial" : 100.5,
-        "ventasefectivo" : 0,
-        "ventasdigital" : 35.0,
-        "ventastarjeta" : 45.5,
-        "totalvendido" : 80.5,
         "saldoesperadoencaja" : 100.5,
-        "totalanulado" : 20.0
+        "saldoinicial" : 100.5,
+        "totalanulado" : 20.0,
+        "totalvendido" : 80.5,
+        "turnonombre" : "MAÑANA",
+        "ventasdigital" : 35.0,
+        "ventasefectivo" : 0,
+        "ventastarjeta" : 45.5
       }
     }
   }, {
@@ -1569,14 +1569,14 @@
       "contentType" : "application/json",
       "cors" : null,
       "cuerpo" : {
-        "status" : "OK",
+        "diferencia" : 49.5,
         "mensaje" : "Caja cerrada correctamente",
-        "sesionid" : 2,
-        "saldoinicial" : 100.5,
-        "ventasefectivo" : 0,
         "saldoesperado" : 100.5,
+        "saldoinicial" : 100.5,
         "saldoreal" : 150,
-        "diferencia" : 49.5
+        "sesionid" : 2,
+        "status" : "OK",
+        "ventasefectivo" : 0
       }
     }
   }, {
@@ -1693,11 +1693,11 @@
       "cors" : "https://jesus9rojas.github.io",
       "cuerpo" : {
         "Mensaje" : "Login Exitoso",
-        "Username" : "cajero1",
         "NombreCompleto" : "Cajera Cliente Uno",
+        "Rol" : "CAJERO",
         "Token" : "token-temporal-hasta-implementar-jwt",
-        "UsuarioID" : 2,
-        "Rol" : "CAJERO"
+        "Username" : "cajero1",
+        "UsuarioID" : 2
       }
     }
   } ]
