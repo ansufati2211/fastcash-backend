@@ -127,17 +127,51 @@ grabar() {
   done
 }
 
+# http <ruta> -> imprime "CODIGO CUERPO" de un GET con el token
+http() {
+  local cuerpo
+  cuerpo=$(curl -s -m 40 -w ' %{http_code}' -H "Authorization: Bearer ${FASTCASH_API_TOKEN}" "http://127.0.0.1:$PUERTO_UNIFICADA$1")
+  echo "${cuerpo##* } ${cuerpo% *}"
+}
+
+# esperar <descripcion> <ruta> <codigo> <texto-que-debe-aparecer>...
+esperar() {
+  local desc="$1" ruta="$2" codigo="$3"; shift 3
+  local r; r=$(http "$ruta")
+  echo "  GET $ruta -> $r"
+  [ "${r%% *}" = "$codigo" ] || { echo "[SALUD] FALLA $desc: se esperaba HTTP $codigo"; exit 1; }
+  for t in "$@"; do
+    case "$r" in *"$t"*) ;; *) echo "[SALUD] FALLA $desc: falta '$t'"; exit 1 ;; esac
+  done
+  echo "[SALUD] OK  $desc"
+}
+
 comparar() {
   echo "Compilando la app unificada..."
   ./mvnw -q -DskipTests package
-  echo "== APP UNIFICADA"
-  iniciar_app "target/$JAR" "$PUERTO_UNIFICADA" "target/unificada.log"
-  local b="http://127.0.0.1:$PUERTO_UNIFICADA"
-  probar ContratoHttpTest -Dcontrato.modo=comparar \
-    -Dcontrato.objetivos="unificada-c1=c1@$b/c1;unificada-c2=c2@$b/c2;unificada-sin-prefijo=c1@$b"
-  probar AislamientoClientesTest -Daislamiento.baseUrl="$b"
+  local b="http://127.0.0.1:$PUERTO_UNIFICADA" modo compartida
+  # Las dos formas de conectar: un pool compartido (misma base, como Railway) y un pool por cliente.
+  for modo in compartida separada; do
+    if [ "$modo" = compartida ]; then compartida=true; else compartida=false; fi
+    echo "== APP UNIFICADA (conexion $modo)"
+    iniciar_app "target/$JAR" "$PUERTO_UNIFICADA" "target/unificada-$modo.log" FASTCASH_CONEXION_COMPARTIDA="$compartida"
+    grep -E "pool (propio|compartido)" "target/unificada-$modo.log" | sed 's/^.*ClientesConfig *: /  /'
+    probar ContratoHttpTest -Dcontrato.modo=comparar \
+      -Dcontrato.objetivos="unificada-$modo-c1=c1@$b/c1;unificada-$modo-c2=c2@$b/c2;unificada-$modo-sin-prefijo=c1@$b"
+    probar AislamientoClientesTest -Daislamiento.baseUrl="$b"
+    esperar "liveness" /actuator/health 200 '"status":"UP"'
+    esperar "salud de ambos esquemas" /actuator/clientes 200 '"c1":{"status":"UP","esquema":"public"' '"c2":{"status":"UP","esquema":"cliente2"'
+    detener_app
+  done
+
+  echo "== APP UNIFICADA con la BD de C2 CAIDA (C2_DATABASE_URL a un puerto cerrado)"
+  iniciar_app "target/$JAR" "$PUERTO_UNIFICADA" "target/unificada-c2-caido.log" C2_DATABASE_URL="jdbc:postgresql://127.0.0.1:1/caida"
+  esperar "liveness sigue UP con C2 caido" /actuator/health 200 '"status":"UP"'
+  esperar "liveness por /c2 sigue UP" /c2/actuator/health 200 '"status":"UP"'
+  esperar "salud por cliente: C1 UP y C2 DOWN" /actuator/clientes 503 '"status":"DOWN"' '"c1":{"status":"UP"' '"c2":{"status":"DOWN"'
+  esperar "C1 sigue atendiendo" /c1/api/maestros/categorias 200 'Recargas C1'
   detener_app
-  echo "Log de la app unificada: target/unificada.log"
+  echo "Logs de la app unificada: target/unificada-*.log"
 }
 
 case "${1:-}" in
