@@ -1,0 +1,267 @@
+# FastCash: análisis para unificar los backends
+
+- **Fecha:** 2026-12-18
+- **Fase:** 1 (solo lectura). No se modificó código en ningún repo.
+- **Base analizada:**
+  - **Cliente 1:** `fastcash-backend`, commit `dec4191`, tag `v1-cliente1-antes-unificar`.
+  - **Cliente 2:** `fastcash-backendC2`, commit `7045da7`, tag `v1-cliente2-antes-unificar`.
+
+Este documento sale de leer el código de los dos repos y su historial de git. No se conectó a ninguna base de datos ni a Railway. Lo que no se puede saber leyendo el código está marcado como **[NO VERIFICADO]**.
+
+---
+
+## 0. Resumen
+
+- Los dos repos son **el mismo proyecto Spring Boot copiado**. De 47 archivos versionados, 38 son idénticos. Las rutas, los DTO de entrada, las entidades, los repositorios y la seguridad son iguales línea por línea.
+- Hay **26 endpoints** en cada repo, con la misma ruta y el mismo método. El documento `.docx` anterior dice 34, y es un error.
+- Las diferencias reales son tres:
+  1. **El esquema de PostgreSQL.** C1 usa `public` y C2 usa `cliente2`.
+  2. **Las reglas de caja y pagos.** C2 no maneja saldo inicial ni final, y exige N° de operación en todos los pagos.
+  3. **El despliegue.** Solo C1 tiene `Dockerfile` y `docker-compose.yml`.
+- No hay migraciones (ni Flyway ni Liquibase). La estructura de la BD y las **9 funciones almacenadas** viven solo en la base de datos. Por eso la forma del JSON de 9 endpoints depende de esas funciones y **no se puede comparar sin un volcado del esquema**.
+- El frontend solo puede cambiar la URL base. Por lo tanto, **el cliente tiene que deducirse de la URL** (un prefijo de ruta o un dominio distinto). No puede venir de un encabezado nuevo.
+
+---
+
+## 1. Stack, versiones y arranque
+
+| Aspecto | C1 `fastcash-backend` | C2 `fastcash-backendC2` | ¿Igual? |
+|---|---|---|---|
+| Lenguaje / runtime | Java 21 (`system.properties`: `java.runtime.version=21`) | igual | sí |
+| Framework | Spring Boot 3.4.2 (parent) | igual | sí |
+| Build | Maven, con wrapper `mvnw` | igual | sí |
+| Coordenadas Maven | `com.rojas:fastcash:0.0.1-SNAPSHOT`, name `fastcash` | mismas coordenadas, name `fastcashC2` | casi |
+| Clase principal | `com.rojas.fastcash.FastcashApplication`, `@EnableScheduling`, `TimeZone=America/Lima` | igual (solo cambia un comentario) | sí |
+| `spring.application.name` | `fastcash` | `fastcash-c2` | no |
+| Despliegue | `Dockerfile` multi-stage (temurin 21 JDK → JRE, `java -jar app.jar`, puerto 8080) y `docker-compose.yml` (Postgres 15 + app) | sin Docker: Railway construye con su builder Java a partir de `system.properties` **[NO VERIFICADO]** | no |
+| Puerto | `${PORT:8080}` | igual | sí |
+| Tests | solo `contextLoads` (es el test por defecto, sin cobertura real) | igual | sí |
+
+**Dependencias.** Son idénticas en los dos `pom.xml`: `starter-actuator`, `starter-web`, `starter-data-jpa`, `starter-validation`, `starter-security`, `postgresql` (runtime), `lombok`, `devtools` (runtime y opcional), `starter-test` y `jackson-databind`.
+
+**Cómo arrancan:**
+- **En local:** `./mvnw spring-boot:run` con las variables `DATABASE_URL`, `DATABASE_USER` y `DATABASE_PASSWORD`.
+- **C1 en Docker:** `docker compose up`.
+- **Al iniciar:** las dos apps ejecutan `sp_caja_cierreautomatico()` (`@EventListener(ApplicationReadyEvent)`) y lo repiten cada día a las 00:00, hora de Lima (`@Scheduled`).
+
+**Historial reciente de C1.** El commit `ba05a0a` ("IA ESCANEO", 2026-10-09) añadía el parámetro `medioPago` al historial de ventas. El commit `dec4191` ("Antiguo", 2026-10-10) lo revirtió. Hoy, el único cambio de C1 respecto a mayo es Docker. Si algún frontend ya envía `?medioPago=`, hoy se ignora sin error.
+
+---
+
+## 2. Variables de configuración
+
+| Propiedad / variable | C1 | C2 |
+|---|---|---|
+| `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | obligatorias, sin valor por defecto | igual |
+| `PORT` | opcional (8080 por defecto) | igual |
+| `fastcash.security.enabled` | `true` (si es `false`, todo queda público) | igual |
+| SSL de Hikari | `ssl=true`, `sslmode=require`, `NonValidatingFactory` | igual |
+| `hikari.connection-init-sql` | `SET TIME ZONE 'America/Lima'` | `SET search_path TO cliente2; SET TIME ZONE 'America/Lima';` |
+| `hibernate.default_schema` | (ninguno, usa `public`) | `cliente2` |
+| `hibernate.jdbc.time_zone` | America/Lima | igual |
+| Hikari | máximo 5 conexiones, mínimo 1, timeout 20 s, `leak-detection` 2 s | igual |
+| Tomcat | 50 hilos, 500 conexiones, `accept-count` 50 | igual |
+| JPA | `ddl-auto=none`, `open-in-view=false`, `PhysicalNamingStrategyStandardImpl` | igual |
+| Jackson | `non_null` (omite los campos nulos), `fail-on-unknown-properties=false` | igual |
+| Arranque | `lazy-initialization=true`, sin banner, `logging.level.root=WARN` | igual |
+| `docker-compose.yml` (solo C1) | `SPRING_JPA_HIBERNATE_DDL_AUTO=update` y credenciales `postgres/postgres` | no existe |
+
+En el repo no hay ningún `.env`. Los valores reales están solo en Railway **[NO VERIFICADO]**. En concreto, no se sabe si los dos servicios apuntan a la **misma** base de datos (con dos esquemas) o a dos bases distintas. La configuración local comentada de ambos usa la misma BD `DvPrueba` (C2 con `?currentSchema=cliente2`), lo que sugiere que comparten base.
+
+---
+
+## 3. Endpoints (26 en cada repo)
+
+**Autenticación.** Todos los endpoints, salvo `/api/auth/login`, exigen `Authorization: Bearer token-temporal-hasta-implementar-jwt`. No hay roles: cualquier usuario autenticado puede llamar a `/api/admin/*`.
+
+**Convenciones de la respuesta:**
+- Los campos nulos se omiten.
+- Las respuestas que vienen de `jdbcTemplate.queryForList/Map` usan como claves los nombres de columna que devuelve PostgreSQL, que suelen estar **en minúsculas** (por ejemplo `usuarioid`). Las respuestas de entidades JPA usan camelCase (por ejemplo `usuarioID`).
+
+**Leyenda:**
+- **IDÉNTICO:** mismo código en los dos repos.
+- **IDÉNTICO\*:** mismo código Java, pero la forma del JSON la define una función de BD que puede diferir entre esquemas.
+- **DISTINTO:** el código cambia entre repos.
+- **SOLO EN UNO:** no aplica. No hay endpoints exclusivos de un repo.
+
+| # | Método | Ruta | Auth | Request | Response (200 / error) | C1 vs C2 |
+|---|---|---|---|---|---|---|
+| 1 | POST | `/api/auth/login` | pública | `{username, password}` (`@Valid`; si vienen vacíos → 400) | 200 `{UsuarioID, NombreCompleto, Username, Rol, Mensaje:"Login Exitoso", Token}` / 401 `{error}` | IDÉNTICO (ver nota 1) |
+| 2 | POST | `/api/admin/usuario` | token | `{adminId, nombreCompleto, username, password, rolId, turnoId}` (sin `@Valid`; `rolId` es 2 si falta) | 200 `{mensaje, status:"OK"}` / username duplicado → 500 (nota 2) | IDÉNTICO |
+| 3 | GET | `/api/admin/usuarios` | token | — | 200 `[{usuarioid, nombrecompleto, username, rol, activo, turnoactual, turnoid}]` | IDÉNTICO |
+| 4 | PUT | `/api/admin/usuario` | token | `{usuarioId, nombreCompleto, username, rolId, password, turnoId, activo}` | 200 `{mensaje, status}` / 500 | IDÉNTICO |
+| 5 | POST | `/api/admin/turno` | token | `{adminID, usuarioID, turnoID}` | 200 `{mensaje:"Turno asignado", status}` / 500 | IDÉNTICO |
+| 6 | DELETE | `/api/admin/usuario/{id}` | token | — | 200 con cuerpo vacío (borrado lógico: `Activo=false`) | IDÉNTICO |
+| 7 | GET | `/api/caja/estado/{usuarioID}` | token | — | 200 `{estado:"CERRADO", mensaje}` o `{estado:"ABIERTO", sesion:{sesionID, usuario:{…, password(hash)}, turnoID, fechaInicio, saldoInicial, …}}` | IDÉNTICO (ver riesgo S3) |
+| 8 | POST | `/api/caja/abrir` | token | `{usuarioID, saldoInicial}` | 200 `{mensaje}` / 400 `{error}` | **DISTINTO**: C1 llama a `sp_caja_abrir(uid, saldo)`; C2 ignora `saldoInicial` y llama a `cliente2.sp_caja_abrir(uid)` |
+| 9 | POST | `/api/caja/cerrar` | token | `{usuarioID, saldoFinalReal}` | 200 = fila de `sp_caja_cerrar` / 400 `{error}` | **DISTINTO**: C1 envía `(uid, saldo)`; C2 envía solo `(uid)`. Las columnas de respuesta pueden diferir* |
+| 10 | GET | `/api/maestros/roles` | token | — | `[{rolID, nombre, descripcion}]` | IDÉNTICO |
+| 11 | GET | `/api/maestros/turnos` | token | — | `[{turnoID, nombre, horaInicio, horaFin, activo}]` | IDÉNTICO |
+| 12 | GET | `/api/maestros/categorias` | token | — | `[{categoriaID, nombre, activo}]` (incluye las inactivas) | IDÉNTICO |
+| 13 | GET | `/api/maestros/entidades` | token | — | `[{entidadID, nombre, tipo, activo}]` | IDÉNTICO |
+| 14 | POST | `/api/maestros/categorias` | token | `{nombre, activo}` | la entidad creada | IDÉNTICO |
+| 15 | PUT | `/api/maestros/categorias/{id}` | token | `{nombre, activo}` | la entidad / si no existe → 500 | IDÉNTICO |
+| 16 | POST | `/api/maestros/entidades` | token | `{nombre, tipo, activo}` | la entidad creada | IDÉNTICO |
+| 17 | PUT | `/api/maestros/entidades/{id}` | token | `{nombre, tipo, activo}` | la entidad / si no existe → 500 | IDÉNTICO |
+| 18 | GET | `/api/reportes/ventas` | token | `?inicio&fin&usuarioID` (fechas `yyyy-MM-dd`; hoy si faltan) | filas de `sp_reporte_detalladoventas` | IDÉNTICO* (C2 con prefijo `cliente2.`) |
+| 19 | GET | `/api/reportes/cajas` | token | `?inicio&fin&usuarioID` | filas de `sp_reporte_porcaja` | IDÉNTICO* |
+| 20 | GET | `/api/reportes/graficos-hoy` | token | `?fecha&usuarioID` | `{categorias:[{label,value}], pagos:[{label,value}]}` | IDÉNTICO (SQL en Java; C2 con prefijo) |
+| 21 | GET | `/api/reportes/cierre-actual/{usuarioID}` | token | — | fila de `sp_operacion_obtenercierreactual`; si falla, un mapa por defecto | **DISTINTO**: mapa por defecto de C1 = `{SaldoInicial, VentasEfectivo, TotalVendido, TurnoNombre}`; de C2 = `{VentasQR, VentasTransferencia, VentasTarjeta, TotalVendido, TurnoNombre}` |
+| 22 | GET | `/api/reportes/cierre-caja` | token | `?usuarioID` (obligatorio → 400 si falta) | igual que el #21 | **DISTINTO** (igual que el #21) |
+| 23 | GET | `/api/reportes/cierre-detalle/{usuarioID}` | token | — | `[{fechaemision, formapago, entidadbancaria, numerooperacion, titular, montopagado}]`; si hay error → `[]` | IDÉNTICO (C2 con prefijo) |
+| 24 | POST | `/api/ventas/registrar` | token | `{usuarioID, tipoComprobanteID, clienteDoc, clienteNombre, comprobanteExterno, detalles:[{CategoriaID, Monto}], pagos:[{FormaPago, Monto, EntidadID, NumOperacion, NombreTitular}]}` | 200 = fila de `sp_ventas_registrar` / 400 `{Status:"ERROR", Mensaje}` | **DISTINTO**: C1 exige `NumOperacion` salvo en `EFECTIVO`; C2 lo exige en **todos** los pagos. Los dos exigen `NombreTitular` en `TRANSFERENCIA` |
+| 25 | GET | `/api/ventas/historial/{usuarioID}` | token | `?filtro` (Integer) | filas de `sp_historialventas_filtrado(uid, filtro)` | IDÉNTICO* |
+| 26 | POST | `/api/ventas/anular` | token | `{ventaID, usuarioID, motivo}` | 200 = fila de `sp_operacion_anularventa` / 400 `{error}` | IDÉNTICO* |
+| (+) | GET | `/actuator/health` | token (porque cae en `anyRequest().authenticated()`) | — | lo genera Actuator | IDÉNTICO (revisar si Railway lo usa como healthcheck) |
+
+**Notas:**
+
+1. **Login.** En C2 se insertan `Token` y `Mensaje` en otro orden, pero la respuesta es un `HashMap`. El orden de las claves en el JSON depende del hash y no del orden de inserción, así que la salida es igual en los dos. El `.docx` anterior lo marcaba como diferente, y no lo es.
+2. **Códigos de error no capturados.** No hay `@ControllerAdvice`. Las `RuntimeException` de Admin y Maestros salen por `/error`. Con Spring Security 6, esa respuesta puede llegar como 500 o como 401/403 sin cuerpo. Hay que **medirlo** en las pruebas de caracterización y conservar el comportamiento que se observe.
+3. **Peticiones sin token.** Como no se configura ningún `AuthenticationEntryPoint`, Spring responde 403 (y no 401). Hay que conservarlo.
+4. **CORS.** Los controladores tienen `@CrossOrigin("*")`, pero Spring Security aplica su propia lista. La lista es la misma en los dos repos: `ansufati2211.github.io`, `Jesus9Rojas.github.io` y `localhost`/`127.0.0.x` en los puertos 5500, 5501 y 5173.
+
+---
+
+## 4. Base de datos
+
+### 4.1 Tablas y entidades
+
+Las entidades JPA son idénticas en los dos repos. Cada cliente las tiene en su propio esquema.
+
+| Tabla | Cómo se usa | Columnas usadas por el código |
+|---|---|---|
+| `Usuarios` | JPA (`Usuario`) | UsuarioID, RolID, NombreCompleto, Username, Pswd (bcrypt), Activo, FechaRegistro (solo lectura), UltimoAcceso |
+| `Roles` | JPA | RolID, Nombre, Descripcion (RolID 1 = admin y RolID 2 = cajero, según el código) |
+| `Turnos` | JPA | TurnoID, Nombre, HoraInicio, HoraFin, Activo |
+| `SesionesCaja` | JPA + SQL | SesionID, UsuarioID, TurnoID, FechaInicio, FechaCierre, SaldoInicial, SaldoFinal, Estado (`ABIERTO`, …) |
+| `CategoriasVenta` | JPA + SQL | CategoriaID, Nombre, Activo |
+| `EntidadesFinancieras` | JPA + SQL | EntidadID, Nombre, Tipo, Activo |
+| `TiposComprobante` | JPA (sin endpoint) | TipoID, CodigoSUNAT, Nombre, Serie, CorrelativoActual, … |
+| `UsuarioTurnos` | SQL directo | UsuarioID, TurnoID, FechaAsignacion, AdminAsignaID, Activo |
+| `Ventas` | SQL directo | VentaID, UsuarioID, FechaEmision, Estado (`PAGADO`/`COMPLETADO`) |
+| `VentaDetalle` | SQL directo | VentaID, CategoriaID, Monto |
+| `PagosRegistrados` | SQL directo | VentaID, FormaPago, MontoPagado, NumeroOperacion, LoteTarjeta, Ultimos4Digitos, NombreTitular, EntidadFinancieraID |
+
+### 4.2 Funciones almacenadas
+
+| Función | Firma que usa C1 (`public`) | Firma que usa C2 (`cliente2`) |
+|---|---|---|
+| `sp_caja_abrir` | `(int, numeric)` | **`(int)`** |
+| `sp_caja_cerrar` | `(int, numeric)` | **`(int)`** |
+| `sp_caja_cierreautomatico` | `()` | `()` |
+| `sp_ventas_registrar` | `(int, int, text, text, jsonb, jsonb, text)` | igual, sin prefijo (la encuentra por `search_path`) |
+| `sp_historialventas_filtrado` | `(int, int)` | igual, sin prefijo |
+| `sp_operacion_anularventa` | `(int, int, text)` | igual, sin prefijo |
+| `sp_reporte_detalladoventas` | `(date, date, int, NULL)` | igual, con prefijo `cliente2.` |
+| `sp_reporte_porcaja` | `(date, date, int)` | igual, con prefijo |
+| `sp_operacion_obtenercierreactual` | `(int)` | igual, con prefijo (devuelve otras columnas, como `VentasQR` y `VentasTransferencia`) **[NO VERIFICADO]** |
+
+### 4.3 Migraciones
+
+**No existen.** `ddl-auto=none` y no hay archivos `.sql`, ni Flyway, ni Liquibase. El esquema de producción solo está en la BD de Railway. Para comparar el cuerpo de las funciones y las columnas que devuelven hace falta un **volcado solo de estructura** (`pg_dump --schema-only`) de cada esquema. Ese volcado lo tiene que generar alguien con acceso autorizado. Desde aquí no me conecto a producción.
+
+### 4.4 Cómo selecciona C2 su esquema (hay tres mecanismos a la vez)
+
+1. `SET search_path TO cliente2` al abrir cada conexión.
+2. `hibernate.default_schema=cliente2` para las entidades JPA.
+3. Prefijo `cliente2.` escrito a mano en `CajaService` y `ReporteService`. `VentaService` y `AdminService` no lo llevan y ya dependen solo del `search_path`, lo que demuestra que con el `search_path` basta.
+
+---
+
+## 5. Diferencias de lógica de negocio por cliente
+
+| Regla | Cliente 1 | Cliente 2 |
+|---|---|---|
+| Abrir caja | usa `saldoInicial` (0 si falta) | ignora `saldoInicial` |
+| Cerrar caja | usa `saldoFinalReal` (0 si falta) | ignora `saldoFinalReal` |
+| `NumOperacion` en pagos | obligatorio salvo `FormaPago == "EFECTIVO"` | obligatorio siempre (C2 no maneja efectivo) |
+| `NombreTitular` | obligatorio en `TRANSFERENCIA` | igual |
+| Cierre actual sin datos (por defecto) | `SaldoInicial, VentasEfectivo, TotalVendido, TurnoNombre` | `VentasQR, VentasTransferencia, VentasTarjeta, TotalVendido, TurnoNombre` |
+| `ResumenCierreDTO` | sin `ventasTransferencia` | con `ventasTransferencia`. **No se usa en ningún sitio**: es código muerto |
+| Lógica en la BD (cuerpos de las funciones) | **[NO VERIFICADO]** | **[NO VERIFICADO]** |
+
+Todo lo demás es idéntico: Auth, Admin, Maestros, entidades, repositorios, filtro, seguridad y cierre automático.
+
+---
+
+## 6. Secretos y credenciales fijas
+
+| # | Qué | Dónde | Gravedad |
+|---|---|---|---|
+| S1 | Token fijo `token-temporal-hasta-implementar-jwt` | `ApiTokenFilter.java` y `AuthService.java`, en **los dos repos** | **Alta**. Es el único control de acceso. Es público (va en el JS del frontend) y sirve para los dos clientes: cualquiera que lo conozca accede a todos los endpoints, incluidos los de admin |
+| S2 | Contraseña local de Postgres `ansu22` | `application.properties` comentado, en los dos repos, y en `target/classes` | Media (es local, pero está en GitHub) |
+| S3 | **Hash bcrypt de la contraseña** del usuario en la respuesta de `GET /api/caja/estado/{id}` (`sesion.usuario.password`) | La entidad `Usuario` no tiene `@JsonIgnore` | **Alta**. Es una fuga de datos sensibles. Corregirla cambia el JSON, así que hay que decidirlo (ver preguntas) |
+| S4 | Contraseña `jesus22G22…` (valor completo omitido aquí) | **Historial de git**: 14 commits en C1 (enero y febrero de 2026) y 2 en C2 (marzo de 2026). Ya no está en HEAD | Media/alta. Si se reutiliza en algún otro sitio, hay que **rotarla**. Seguirá en el historial público de GitHub aunque se borre del código |
+| S5 | `postgres/postgres` | `docker-compose.yml` (C1) | Baja (solo para desarrollo) |
+| S6 | `sa` + SQL Server en localhost | historial de C1 (versión antigua) | Baja |
+
+En el historial **no aparece ningún host de Railway**. Todas las URLs JDBC del historial apuntan a `localhost` o `db`. Las credenciales de producción se leen siempre de variables de entorno. Es una buena señal.
+
+---
+
+## 7. Riesgos
+
+| # | Riesgo | Impacto | Mitigación |
+|---|---|---|---|
+| R1 | **Identificar al cliente sin cambiar el frontend.** Solo se puede cambiar la URL base | Si se elige mal el mecanismo, el frontend se rompe o se mezclan datos entre clientes | Deducir el cliente de la URL: un prefijo (`/c1/api/...`) o el dominio (`Host`). Hay que decidirlo (pregunta P1) |
+| R2 | **Mezclar datos entre clientes.** El token es el mismo para todos | Un usuario de C1 podría leer C2 cambiando la URL base | Hoy el mismo token ya abre los dos backends, así que no es una regresión. Para resolverlo, el token debería llevar el cliente y el filtro debería rechazar la petición si no coincide con el cliente de la URL. Eso solo es posible si el frontend trata el token como un valor opaco (P4) |
+| R3 | **Funciones almacenadas con firmas distintas** y lógica oculta en la BD | Llamar a la firma equivocada provoca un 400 o un 500 al abrir o cerrar caja | Usar reglas por cliente en `CajaService` y hacer pruebas de caracterización contra una copia local de cada esquema |
+| R4 | **Sin volcado del esquema** no se pueden reproducir las funciones en local | No se puede probar sin producción | Pedir un `pg_dump --schema-only` (y opcionalmente datos anonimizados) de los dos esquemas (P3) |
+| R5 | **Códigos de estado implícitos** (500 frente a 403 en `/error`, 403 sin token) | Un cambio de configuración de seguridad puede alterar los códigos | Pruebas de caracterización que comparen las respuestas de la app unificada con las de cada backend original corriendo en local |
+| R6 | **Cierre automático** de cajas | Si no se ejecuta en cada esquema, quedan cajas abiertas; si se ejecuta en el esquema equivocado, se cierran cajas de otro cliente | Recorrer los clientes uno por uno, cada uno con su contexto, y aislar los errores por cliente |
+| R7 | **Pool de conexiones.** Hoy hay 2 JVM × 5 conexiones | El límite de conexiones de Postgres en Railway | Usar dos pools pequeños (por ejemplo 3 + 3) en un solo JVM |
+| R8 | **¿Una BD o dos?** **[NO VERIFICADO]** | Cambia la configuración del DataSource | Diseñar una configuración por cliente con su propia URL. Así funciona en los dos casos (P2) |
+| R9 | **Transición en producción** | Durante el cambio pueden correr a la vez los backends viejos y el nuevo | El nuevo se despliega en paralelo, en otra URL. Los frontends se cambian uno a uno y los viejos se mantienen como respaldo. **Solo cuando tú lo autorices** |
+| R10 | `docker-compose.yml` con `ddl-auto=update` | Si alguien lo apunta a una BD real, Hibernate podría alterar tablas | Cambiarlo a `none` y usar solo una BD local en Docker |
+| R11 | Builder de Railway distinto: C1 ahora tiene `Dockerfile` y C2 no | El comportamiento del despliegue puede cambiar | Confirmar cómo construye hoy cada servicio **[NO VERIFICADO]** |
+| R12 | Código muerto y commits revertidos (`ResumenCierreDTO`, `medioPago`) | Confusión | Documentarlo y no reactivarlo sin pedirlo |
+
+---
+
+## 8. Plan de unificación paso a paso
+
+Todo el trabajo se hace en `fastcash-backend`, rama `unificacion-backend`, solo en local y con PostgreSQL en Docker. No hay push, no se usa Railway y no se toca producción.
+
+**Fase 2: entorno local y red de seguridad (sin cambiar lógica)**
+1. Crear `docker-compose.local.yml` con Postgres 15 y un `.env.local` (añadido a `.gitignore`) con valores solo locales.
+2. Cargar en local el volcado de estructura de `public` y de `cliente2` (P3), con datos de prueba.
+3. Escribir pruebas de caracterización (`@SpringBootTest` + MockMvc) que fijen, para cada uno de los 26 endpoints y cada cliente, el código de estado y las claves del JSON. Se ejecutan contra el código **actual** de C1 y de C2 (C2 se copia a una carpeta temporal y se lee sin modificarlo) y sus resultados son la referencia.
+
+**Fase 3: multi-cliente en la infraestructura (sin cambiar lógica)**
+4. Crear `TenantContext` (`ThreadLocal`) y `TenantResolver`, que deduce el cliente de la URL según la decisión P1.
+   - Si se elige prefijo, un filtro lo quita, de modo que los controladores siguen viendo `/api/...`.
+   - Si no hay cliente o es desconocido, la respuesta es un error claro. Nunca se usa un cliente "por defecto" en silencio.
+5. Crear `TenantRoutingDataSource` (`AbstractRoutingDataSource`) con un pool Hikari por cliente. Cada pool tiene su `connection-init-sql`: el `search_path` y la zona horaria.
+6. Quitar `hibernate.default_schema` y los prefijos `cliente2.`. El `search_path` del pool decide, que es lo que ya hacen hoy `VentaService` y `AdminService` en C2.
+7. Mover a `application.properties` la configuración por cliente: `fastcash.tenants.c1.*` y `fastcash.tenants.c2.*` (URL, usuario, contraseña, esquema y flags), toda leída de variables de entorno.
+
+**Fase 4: reglas por cliente**
+8. Añadir flags por cliente: `cajaConSaldo` (C1 sí, C2 no) y `efectivoSinOperacion` (C1 sí, C2 no). Añadir el mapa por defecto del cierre actual por cliente.
+9. `CajaService` llama a `sp_caja_abrir` y `sp_caja_cerrar` con 2 o 1 parámetros según el flag.
+10. El cierre automático (`@Scheduled` y `ApplicationReadyEvent`) recorre los clientes, cada uno con su contexto y su propio `try/catch`.
+
+**Fase 5: verificación**
+11. Ejecutar las pruebas de caracterización contra la app unificada, para C1 y C2. Tienen que salir **idénticas** a la referencia de la Fase 2.
+12. Probar manualmente con el frontend React en local (`localhost:5173`), cambiando solo la URL base.
+
+**Fase 6: seguridad (cada punto se decide aparte, porque puede cambiar contratos)**
+13. Atar el token al cliente (R2) si el frontend lo permite (P4).
+14. Ocultar `password` en la respuesta de `/api/caja/estado` (S3) si confirmas que el frontend no lo usa.
+15. Rotar la contraseña `jesus22G22…` si se usa en algún sitio (S4). Cambiar `ddl-auto` a `none` en el compose (R10).
+
+**Fase 7: despliegue (solo cuando tú lo indiques)**
+16. Un solo `Dockerfile` (el de C1) con el heap limitado. Desplegar en paralelo a los backends actuales, cambiar los frontends uno a uno y mantener los viejos como respaldo.
+
+---
+
+## 9. Preguntas abiertas (bloquean la Fase 3)
+
+- **P1. ¿Cómo se distingue al cliente por URL?**
+  - (a) Un prefijo de ruta: `https://api.../c1` y `https://api.../c2`. Funciona con un solo dominio y es mi recomendación.
+  - (b) Dos dominios que apuntan al mismo servicio.
+  - (c) Mantener las URLs actuales de Railway.
+- **P2.** En Railway, ¿los dos servicios usan la misma base de datos (con esquemas `public` y `cliente2`) o dos bases distintas? Se puede ver en el panel de Railway, sin que yo lo toque.
+- **P3.** ¿Puedes darme un `pg_dump --schema-only` de cada esquema, generado por alguien autorizado? Opcionalmente, también datos anonimizados. Sin eso solo puedo simular las funciones almacenadas.
+- **P4.** ¿El frontend trata el `Token` como un valor opaco (lo guarda y lo reenvía) o compara su texto en algún sitio? ¿Usa `sesion.usuario.password` de `/api/caja/estado`?
+- **P5.** ¿Hay un solo frontend React desplegado dos veces (uno en `ansufati2211.github.io` y otro en `Jesus9Rojas.github.io`) o son dos frontends distintos? ¿Cuál corresponde a cada cliente?
