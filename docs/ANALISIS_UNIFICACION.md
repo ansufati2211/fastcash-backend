@@ -1,7 +1,7 @@
 # FastCash: análisis para unificar los backends
 
 - **Fecha:** 2026-12-18
-- **Fase:** 1 (solo lectura). No se modificó código en ningún repo.
+- **Fase:** 1 (solo lectura) y después Bloques A, B y C de la unificación (2026-12-18), solo en local. El resultado está en la [sección 10](#10-resultado-de-la-unificación-bloques-a-b-y-c).
 - **Base analizada:**
   - **Cliente 1:** `fastcash-backend`, commit `dec4191`, tag `v1-cliente1-antes-unificar`.
   - **Cliente 2:** `fastcash-backendC2`, commit `7045da7`, tag `v1-cliente2-antes-unificar`.
@@ -190,11 +190,12 @@ Todo lo demás es idéntico: Auth, Admin, Maestros, entidades, repositorios, fil
 | # | Qué | Dónde | Gravedad |
 |---|---|---|---|
 | S1 | Token fijo `token-temporal-hasta-implementar-jwt` | `ApiTokenFilter.java` y `AuthService.java`, en **los dos repos** | **Alta**. Es el único control de acceso. Es público (va en el JS del frontend) y sirve para los dos clientes: cualquiera que lo conozca accede a todos los endpoints, incluidos los de admin |
-| S2 | Contraseña local de Postgres `ansu22` | `application.properties` comentado, en los dos repos, y en `target/classes` | Media (es local, pero está en GitHub) |
+| S2 | Contraseña local de Postgres `ans…` (valor omitido) | `application.properties` comentado, en los dos repos, y en `target/classes` | Media (es local, pero está en GitHub) |
 | S3 | **Hash bcrypt de la contraseña** del usuario en la respuesta de `GET /api/caja/estado/{id}` (`sesion.usuario.password`) | La entidad `Usuario` no tiene `@JsonIgnore` | **Alta**. Es una fuga de datos sensibles. Corregirla cambia el JSON, así que hay que decidirlo (ver preguntas) |
-| S4 | Contraseña `jesus22G22…` (valor completo omitido aquí) | **Historial de git**: 14 commits en C1 (enero y febrero de 2026) y 2 en C2 (marzo de 2026). Ya no está en HEAD | Media/alta. Si se reutiliza en algún otro sitio, hay que **rotarla**. Seguirá en el historial público de GitHub aunque se borre del código |
+| S4 | Contraseña `jes…` (valor omitido) | **Historial de git**: 14 commits en C1 (enero y febrero de 2026) y 2 en C2 (marzo de 2026). Ya no está en HEAD | Media/alta. Si se reutiliza en algún otro sitio, hay que **rotarla**. Seguirá en el historial público de GitHub aunque se borre del código |
 | S5 | `postgres/postgres` | `docker-compose.yml` (C1) | Baja (solo para desarrollo) |
 | S6 | `sa` + SQL Server en localhost | historial de C1 (versión antigua) | Baja |
+| S7 | Contraseña en claro `r0j…` (valor omitido), probablemente la del administrador | `FastcashApplicationTests.java` (generador de hash), en **los dos repos** y en GitHub. Encontrada en el Bloque B; no se detectó en la Fase 1 | **Alta**. Ya se quitó del código de la rama unificada, pero sigue en el historial y en C2: hay que **cambiarla** si está en uso |
 
 En el historial **no aparece ningún host de Railway**. Todas las URLs JDBC del historial apuntan a `localhost` o `db`. Las credenciales de producción se leen siempre de variables de entorno. Es una buena señal.
 
@@ -248,16 +249,18 @@ Todo el trabajo se hace en `fastcash-backend`, rama `unificacion-backend`, solo 
 **Fase 6: seguridad (cada punto se decide aparte, porque puede cambiar contratos)**
 13. Atar el token al cliente (R2) si el frontend lo permite (P4).
 14. Ocultar `password` en la respuesta de `/api/caja/estado` (S3) si confirmas que el frontend no lo usa.
-15. Rotar la contraseña `jesus22G22…` si se usa en algún sitio (S4). Cambiar `ddl-auto` a `none` en el compose (R10).
+15. Rotar las contraseñas S4 y S7 si se usan en algún sitio. Cambiar `ddl-auto` a `none` en el compose (R10).
 
 **Fase 7: despliegue (solo cuando tú lo indiques)**
 16. Un solo `Dockerfile` (el de C1) con el heap limitado. Desplegar en paralelo a los backends actuales, cambiar los frontends uno a uno y mantener los viejos como respaldo.
 
 ---
 
-## 9. Preguntas abiertas (bloquean la Fase 3)
+## 9. Preguntas abiertas
 
-- **P1. ¿Cómo se distingue al cliente por URL?**
+P1 ya está decidida: **prefijo de ruta** (`/c1/api/...` y `/c2/api/...`; sin prefijo = C1). Las demás siguen abiertas.
+
+- **P1. ¿Cómo se distingue al cliente por URL?** **Decidido: (a), prefijo de ruta.**
   - (a) Un prefijo de ruta: `https://api.../c1` y `https://api.../c2`. Funciona con un solo dominio y es mi recomendación.
   - (b) Dos dominios que apuntan al mismo servicio.
   - (c) Mantener las URLs actuales de Railway.
@@ -265,3 +268,126 @@ Todo el trabajo se hace en `fastcash-backend`, rama `unificacion-backend`, solo 
 - **P3.** ¿Puedes darme un `pg_dump --schema-only` de cada esquema, generado por alguien autorizado? Opcionalmente, también datos anonimizados. Sin eso solo puedo simular las funciones almacenadas.
 - **P4.** ¿El frontend trata el `Token` como un valor opaco (lo guarda y lo reenvía) o compara su texto en algún sitio? ¿Usa `sesion.usuario.password` de `/api/caja/estado`?
 - **P5.** ¿Hay un solo frontend React desplegado dos veces (uno en `ansufati2211.github.io` y otro en `Jesus9Rojas.github.io`) o son dos frontends distintos? ¿Cuál corresponde a cada cliente?
+
+---
+
+## 10. Resultado de la unificación (Bloques A, B y C)
+
+Todo el trabajo se hizo solo en local, en la rama `unificacion-backend` de `fastcash-backend`. No hubo push, no se usó Railway y no hubo ninguna conexión a producción. Las pruebas usan PostgreSQL 15 en Docker (`127.0.0.1:55432`, con SSL) y `.env.local`. `fastcash-backendC2` no se modificó: solo se leyó su tag con `git archive`.
+
+### 10.1 Qué cambia para el frontend
+
+Solo cambia la URL base:
+- `https://<servidor>/c1` → cliente 1.
+- `https://<servidor>/c2` → cliente 2.
+- Las rutas **sin prefijo** siguen funcionando como C1.
+
+Las rutas, los métodos, el JSON, el token y los códigos de estado son los mismos. Se comprobó paso a paso contra las respuestas grabadas de los backends originales.
+
+### 10.2 Commits (no subidos)
+
+| Commit | Bloque | Qué hace |
+|---|---|---|
+| `9e8f371` | — | Análisis de la Fase 1 (este documento) |
+| `b797f06` | A | Pruebas de contrato, BD local SIMULADA y referencias grabadas de C1 y C2 originales |
+| `3cfbb51` | A | Fuerza saltos de línea LF en los SQL que se montan en el contenedor |
+| `704a6cd` | B | Una sola app: filtro de prefijo `/c1` `/c2` y un pool de conexiones por cliente con su `search_path` |
+| `8986411` | B | Reglas por cliente como flags: caja con o sin saldo, N° de operación y mapa del cierre |
+| `505ad28` | B | Token y CORS desde configuración; se quita la contraseña en claro de los tests; `.env.example` |
+| `eb2367c` | B | `docker-compose.yml` sin credenciales fijas ni `ddl-auto=update` |
+| `0be6198` | B | Pruebas unitarias del filtro, del enrutado y de la configuración; prueba de aislamiento |
+| `3eb4d60` | C | Corrección tras la primera ronda: referencias reproducibles con las claves JSON ordenadas |
+| (este) | Final | Actualización de este documento |
+
+### 10.3 Archivos cambiados y por qué
+
+| Archivo | Por qué |
+|---|---|
+| `cliente/PrefijoClienteFilter.java` (nuevo) | Lee `/c1` o `/c2`, fija el cliente de la petición y quita el prefijo antes de Spring Security y de los controladores. Sin prefijo, usa C1 |
+| `cliente/ClienteRoutingDataSource.java` (nuevo) | Un único `DataSource` que entrega la conexión del cliente actual. Si no hay cliente fijado, **falla** en lugar de usar otro esquema |
+| `cliente/ClientesConfig.java` (nuevo) | Crea un pool Hikari por cliente con su `search_path` y la zona horaria; registra el filtro el primero de la cadena |
+| `cliente/ClientesProperties.java` (nuevo) | Configuración por cliente: URL, usuario, clave, esquema y reglas. Se valida al arrancar |
+| `cliente/ClienteContexto.java`, `ClienteActual.java` (nuevos) | Cliente actual por hilo y acceso a sus reglas desde los servicios |
+| `application.properties` | Se reemplazan la conexión única y el `search_path` fijo por `fastcash.clientes.c1/c2.*`, que se leen de variables de entorno. Se borran las credenciales locales comentadas |
+| `service/CajaService.java` | `sp_caja_abrir`/`sp_caja_cerrar` con 2 o 1 parámetros según la regla `caja-con-saldo`. El cierre automático recorre cada cliente |
+| `service/VentaService.java` | La regla `efectivo-sin-operacion` decide si EFECTIVO necesita N° de operación (C1 no, C2 sí) |
+| `service/ReporteService.java` | Las claves del mapa por defecto del cierre actual salen de la configuración. Se eliminan los prefijos `cliente2.` (ahora decide el `search_path`) |
+| `config/ApiTokenFilter.java`, `service/AuthService.java` | El token sale de `FASTCASH_API_TOKEN`, con el mismo valor de siempre. Si falta, la app no arranca |
+| `config/SecurityConfig.java` | La lista CORS sale de configuración. Por defecto es la misma de siempre (`ansufati2211.github.io`, `Jesus9Rojas.github.io` y localhost) |
+| `FastcashApplicationTests.java` | Se quita la contraseña en claro (S7). `contextLoads` arranca sin BD |
+| `docker-compose.yml` | Sin `postgres/postgres` ni `ddl-auto=update`; usa la BD local con SSL y `.env.local` |
+| `docker-compose.local.yml`, `.env.example`, `.gitignore`, `.gitattributes` | BD local de pruebas, plantilla de variables sin valores, `.env*` ignorados y LF en SQL y scripts |
+| `tests/db/**` | Tablas, funciones y datos de prueba **SIMULADOS** para `public` y `cliente2` |
+| `tests/contratos/**`, `src/test/.../contrato/**`, `src/test/.../cliente/**` | Pruebas de contrato (66 pasos que cubren los 26 endpoints), aislamiento, pruebas unitarias, referencias grabadas y el script `ejecutar-contratos.sh` |
+
+Los controladores, los DTO, las entidades, los repositorios y el `Dockerfile` **no cambiaron**.
+
+### 10.4 Comprobaciones del Bloque C
+
+**Primera ronda.** Las comprobaciones 1 a 6 pasaron. La 7 dejó una diferencia: al regrabar `referencia-c2.json` cambiaba el **orden** de algunas claves JSON. El contenido era idéntico; la causa es que los originales usan `Map.of`, cuyo orden cambia en cada arranque. Se corrigió en las pruebas (`3eb4d60`) y se **repitió todo el bloque**.
+
+**Segunda ronda (definitiva):**
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Compilación y arranque | **Pasó.** `mvnw clean package`: BUILD SUCCESS, 22 pruebas (14 unitarias pasan, `contextLoads` pasa y 8 de caja negra se saltan sin app en marcha). El arranque tiene 0 líneas `ERROR`; los `WARN` son los mismos que en C1 original. El cierre automático cerró la caja olvidada en `public` y en `cliente2` |
+| 2 | Contratos por `/c1` y `/c2` contra la app unificada | **Pasó.** 66/66 pasos iguales a `referencia-c1.json` y 66/66 iguales a `referencia-c2.json` |
+| 3 | Rutas sin prefijo idénticas a C1 | **Pasó.** 66/66 pasos iguales a `referencia-c1.json` |
+| 4 | Aislamiento entre clientes | **Pasó.** Por JDBC directo se comprobó que `/c1` solo toca `public` y `/c2` solo `cliente2`, por los tres caminos: JPA (categorías), JdbcTemplate (usuario + `UsuarioTurnos`) y funciones almacenadas (abrir caja, venta). También con 80 escrituras + 80 lecturas concurrentes alternando clientes (40/0 y 40/0). El login de un cliente no ve los usuarios del otro |
+| 5 | Arranque limpio sobre BD local vacía | **Pasó** con una BD nueva que tiene la estructura SIMULADA y ningún dato: 0 `ERROR`, `401` en el login y `[]` en categorías para los dos clientes. Con una base **totalmente** vacía (sin tablas) la app arranca y sigue viva, pero cada petición falla, igual que los originales: no hay migraciones |
+| 6 | Sin secretos nuevos en el código | **Pasó.** No hay token, contraseñas ni URLs con credenciales en `src/`, la configuración, el compose o los scripts. `.env.example` va sin valores. El token solo aparece en las respuestas congeladas del contrato y en este documento |
+| 7 | `git status` limpio en C1 y C2 | **Pasó.** C1 está limpio en `unificacion-backend`. C2 está limpio en `main` (`7045da7`), sin ramas nuevas ni stash; solo tiene el tag local de la Fase 0 |
+
+**Comprobaciones adicionales:**
+- **Control negativo.** Con una sola regla de C2 cambiada por argumento, la comparación detecta 16 pasos distintos y falla. Esto demuestra que la prueba detecta diferencias de verdad.
+- **Reproducibilidad.** Dos grabaciones seguidas de los originales salen idénticas byte a byte.
+
+### 10.5 Qué sigue siendo SIMULADO
+
+- **Estructura de las tablas** (`tests/db/initdb/comun/tablas_SIMULADO.sql`): deducida de las entidades y del SQL Java.
+- **Las 9 funciones almacenadas** (`02_funciones_SIMULADO.sql` y `comun/funciones_comunes_SIMULADO.sql`): tienen la firma real, pero **la lógica y las columnas que devuelven son supuestas**.
+  - Por eso, en los endpoints que devuelven la fila de una función (abrir y cerrar caja, registrar y anular venta, historial, cierre actual, reportes), las referencias reflejan las columnas de los stubs, no las de producción.
+  - Lo que sí es real y está probado es qué firma se llama en cada cliente, en qué esquema y con qué parámetros.
+- **Datos de prueba** (`tests/db/datos/datos_prueba.sql`): son ficticios.
+
+**Cuando llegue el volcado real (P3):**
+1. Reemplazar `tests/db/initdb/` por el volcado.
+2. Recrear la BD (`ejecutar-contratos.sh bd-abajo` y `bd-arriba`).
+3. Volver a grabar desde los originales (`grabar`).
+4. Comparar (`comparar`).
+
+### 10.6 Riesgos pendientes
+
+| # | Riesgo | Estado |
+|---|---|---|
+| S7 / S4 | Hay contraseñas reales en el historial de GitHub; la S7 sigue además en el código de C2 | **Hay que cambiarlas** si están en uso. Quitarlas del código no las borra del historial |
+| S1 / R2 | El mismo token fijo vale para los dos clientes: con el token de C1 se puede llamar a `/c2` | Igual que hoy; se congeló a propósito. Solución: un token ligado al cliente o JWT (P4) |
+| S3 | `GET /api/caja/estado` devuelve el hash bcrypt de la contraseña | Igual que hoy; se congeló a propósito. Para corregirlo hay que cambiar el JSON (P4) |
+| Nuevo | Si la BD da error, el login devuelve en el `401` el SQL interno (visto en la comprobación 5b) | Es un fallo previo, no corregido |
+| R3 / R4 | Las funciones son SIMULADAS | Las columnas reales de 9 endpoints no están verificadas hasta tener el volcado (P3) |
+| R8 | ¿Una BD o dos en Railway? | La configuración soporta los dos casos. Si no se definen `C2_*`, C2 usa `DATABASE_*` con el esquema `cliente2`, así que hay que confirmar P2 antes de desplegar |
+| Nuevo | `FASTCASH_API_TOKEN` es obligatoria | Si falta en el servidor, la app no arranca. Es intencionado: falla visible en lugar de un token vacío |
+| Nuevo | `/actuator/health` comprueba ahora las dos bases | Si cae la BD de un cliente, el health dice `DOWN` también para el otro. Revisar si Railway usa ese endpoint como healthcheck |
+| Nuevo | C1 fija ahora `search_path TO public` (antes `"$user", public`) | Es equivalente salvo que en producción exista un esquema con el nombre del usuario de la BD. Verificar con el volcado |
+| R7 | Conexiones | 2 pools × 5 = 10 en una JVM, el mismo total que hoy con dos JVM |
+| Entorno | Maven en esta PC necesita `-Djavax.net.ssl.trustStoreType=Windows-ROOT` (hay inspección HTTPS) | El script lo pone solo en Windows. Un `docker build` en esta red podría fallar por lo mismo |
+
+### 10.7 Pasos que faltan
+
+1. **P3:** conseguir el `pg_dump --schema-only` de `public` y `cliente2`, reemplazar lo SIMULADO y repetir `grabar` y `comparar`.
+2. **P2:** confirmar en el panel de Railway si C1 y C2 comparten base, para elegir entre `DATABASE_*` y `C1_*`/`C2_*`.
+3. **P5:** probar el frontend React en local apuntando a `http://127.0.0.1:8090/c1` y `/c2`.
+4. Cambiar las contraseñas S4 y S7 si siguen en uso.
+5. **P4:** decidir las correcciones de seguridad (token por cliente, ocultar el hash). Cada una cambia el contrato y necesita aprobación.
+6. **Despliegue en paralelo** (solo con autorización): un servicio nuevo con el `Dockerfile` actual y las variables de `.env.example`. Después, cambiar la URL base de cada frontend de uno en uno y mantener los backends viejos como respaldo.
+7. Hacer push de la rama `unificacion-backend` cuando se autorice.
+
+### 10.8 Cómo repetir las pruebas
+
+```bash
+cp .env.example .env.local          # rellenar con valores LOCALES
+tests/contratos/ejecutar-contratos.sh bd-arriba   # PostgreSQL local en 127.0.0.1:55432
+tests/contratos/ejecutar-contratos.sh grabar      # referencias desde C1 y C2 originales (tags)
+tests/contratos/ejecutar-contratos.sh comparar    # app unificada: /c1, /c2, sin prefijo + aislamiento
+./mvnw test                                       # pruebas unitarias
+```
