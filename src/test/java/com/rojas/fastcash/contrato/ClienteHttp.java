@@ -19,8 +19,10 @@ final class ClienteHttp {
     static final ObjectMapper JSON = new ObjectMapper();
 
     // Fechas y horas que cambian en cada ejecucion: se sustituyen por marcadores.
+    // ISO (Java/JSON) o el formato de las funciones reales de reportes: TO_CHAR(..., 'DD/MM/YYYY HH24:MI').
     private static final Pattern FECHA_HORA = Pattern.compile(
-            "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([+-]\\d{2}:?\\d{2}|Z)?$");
+            "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?([+-]\\d{2}:?\\d{2}|Z)?$"
+            + "|^\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}$");
     private static final Pattern FECHA = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
     private final HttpClient http = HttpClient.newBuilder()
