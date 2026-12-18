@@ -1,7 +1,7 @@
 # FastCash: análisis para unificar los backends
 
 - **Fecha:** 2026-12-18
-- **Fase:** 1 (solo lectura) y después Bloques A, B y C de la unificación (2026-12-18), solo en local. El resultado está en la [sección 10](#10-resultado-de-la-unificación-bloques-a-b-y-c).
+- **Fase:** 1 (solo lectura) y después Bloques A, B y C de la unificación (2026-12-18), solo en local. El resultado está en la [sección 10](#10-resultado-de-la-unificación-bloques-a-b-y-c). La [sección 11](#11-esquema-real-conexión-compartida-y-salud) recoge la segunda tanda: esquema real, una sola conexión y salud por cliente.
 - **Base analizada:**
   - **Cliente 1:** `fastcash-backend`, commit `dec4191`, tag `v1-cliente1-antes-unificar`.
   - **Cliente 2:** `fastcash-backendC2`, commit `7045da7`, tag `v1-cliente2-antes-unificar`.
@@ -264,8 +264,8 @@ P1 ya está decidida: **prefijo de ruta** (`/c1/api/...` y `/c2/api/...`; sin pr
   - (a) Un prefijo de ruta: `https://api.../c1` y `https://api.../c2`. Funciona con un solo dominio y es mi recomendación.
   - (b) Dos dominios que apuntan al mismo servicio.
   - (c) Mantener las URLs actuales de Railway.
-- **P2.** En Railway, ¿los dos servicios usan la misma base de datos (con esquemas `public` y `cliente2`) o dos bases distintas? Se puede ver en el panel de Railway, sin que yo lo toque.
-- **P3.** ¿Puedes darme un `pg_dump --schema-only` de cada esquema, generado por alguien autorizado? Opcionalmente, también datos anonimizados. Sin eso solo puedo simular las funciones almacenadas.
+- **P2. Respondida:** C1 y C2 comparten la misma base; C1 usa `public` y C2 usa `cliente2`. Pregunta original: en Railway, ¿los dos servicios usan la misma base de datos (con esquemas `public` y `cliente2`) o dos bases distintas? Se puede ver en el panel de Railway, sin que yo lo toque.
+- **P3. Respondida:** hay un volcado real de estructura (`../esquema.sql`, PostgreSQL 17, fuera del repo). Pregunta original: ¿puedes darme un `pg_dump --schema-only` de cada esquema, generado por alguien autorizado? Opcionalmente, también datos anonimizados. Sin eso solo puedo simular las funciones almacenadas.
 - **P4.** ¿El frontend trata el `Token` como un valor opaco (lo guarda y lo reenvía) o compara su texto en algún sitio? ¿Usa `sesion.usuario.password` de `/api/caja/estado`?
 - **P5.** ¿Hay un solo frontend React desplegado dos veces (uno en `ansufati2211.github.io` y otro en `Jesus9Rojas.github.io`) o son dos frontends distintos? ¿Cuál corresponde a cada cliente?
 
@@ -344,6 +344,8 @@ Los controladores, los DTO, las entidades, los repositorios y el `Dockerfile` **
 
 ### 10.5 Qué sigue siendo SIMULADO
 
+> **Superado:** las tablas y funciones SIMULADAS se reemplazaron por el esquema real. Ver la sección 11.
+
 - **Estructura de las tablas** (`tests/db/initdb/comun/tablas_SIMULADO.sql`): deducida de las entidades y del SQL Java.
 - **Las 9 funciones almacenadas** (`02_funciones_SIMULADO.sql` y `comun/funciones_comunes_SIMULADO.sql`): tienen la firma real, pero **la lógica y las columnas que devuelven son supuestas**.
   - Por eso, en los endpoints que devuelven la fila de una función (abrir y cerrar caja, registrar y anular venta, historial, cierre actual, reportes), las referencias reflejan las columnas de los stubs, no las de producción.
@@ -391,3 +393,100 @@ tests/contratos/ejecutar-contratos.sh grabar      # referencias desde C1 y C2 or
 tests/contratos/ejecutar-contratos.sh comparar    # app unificada: /c1, /c2, sin prefijo + aislamiento
 ./mvnw test                                       # pruebas unitarias
 ```
+
+---
+
+## 11. Esquema real, conexión compartida y salud
+
+Segunda tanda, también solo en local: sin push, sin Railway y sin conexión a producción. `fastcash-backendC2` no se modificó.
+
+Datos de partida, confirmados por el usuario:
+- C1 y C2 comparten **la misma base** en Railway; C1 usa `public` y C2 usa `cliente2`.
+- Hay un volcado real **solo de estructura** en `../esquema.sql` (PostgreSQL 17.12): 13 tablas y 2 vistas por esquema, 24 funciones en `public` y 21 en `cliente2`, 0 filas de datos.
+
+### 11.1 Qué cambió
+
+| Punto pedido | Qué se hizo |
+|---|---|
+| 1. PostgreSQL 17 | `docker-compose.local.yml` usa `postgres:17-alpine` (psql 17.12, la misma versión que el volcado). `docker-compose.yml` lo hereda |
+| 2. Esquema real | `tests/db/initdb/01_esquema_real.sh` carga `../esquema.sql` **tal cual**. Solo omite el `CREATE`/`OWNER`/`COMMENT` del esquema `public` (ya existe) y los `OWNER TO postgres` (ese rol no existe en local). Aborta si el volcado trae datos (`COPY`/`INSERT`). El volcado se monta en solo lectura desde fuera del repo, nunca se copia; si falta, el compose falla en vez de crear una carpeta. `.gitignore` incluye `esquema.sql` y `*.dump`. Se borraron las tablas y las 9 funciones SIMULADAS |
+| 2. Datos de prueba | Incluyen las tablas reales `ComprobantesEmitidos` y `SysConfig_Licencia`. Roles `ADMINISTRADOR` y `CAJERO`, porque las funciones reales reconocen al administrador por ese nombre. `SaldoInicial` 0 en C2, porque la columna es `NOT NULL` |
+| 3. Una sola conexión | Los clientes con la misma URL, usuario y clave comparten **un solo pool** Hikari (`fastcash-c1-c2`). En cada entrega de conexión, `EsquemaDataSource` ejecuta `SET search_path TO <esquema del cliente>`. Si falla, la conexión se saca del pool y la petición falla: nunca se usa una conexión con el esquema del otro cliente. Si las URLs son distintas, cada cliente tiene su pool (opción de bases separadas). `FASTCASH_CONEXION_COMPARTIDA=false` fuerza un pool por cliente. Capacidad total: 5 × 2 = 10 conexiones, igual que hoy con dos apps |
+| 4. Salud | `/actuator/health` es solo liveness y ya no consulta ninguna base; el cuerpo sigue siendo `{"status":"UP"}`. La ruta nueva `/actuator/clientes` revisa en paralelo, con límite de 5 s, la conexión de cada cliente, que use su esquema y que existan sus tablas y funciones. Devuelve 200 si todos están UP y 503 si alguno está DOWN, e indica cuál y por qué. No muestra mensajes de error con datos de conexión. Pide el token, como el resto de rutas salvo el login |
+
+### 11.2 Commits (no subidos)
+
+| Commit | Qué hace |
+|---|---|
+| `573223c` | BD local con PostgreSQL 17 y el esquema real; datos de prueba adaptados |
+| `6aadc82` | Una sola conexión (pool compartido) cuando C1 y C2 están en la misma base |
+| `416b69e` | `/actuator/health` solo liveness y `/actuator/clientes`; el script prueba los dos modos de conexión y la caída de C2 |
+| `9dd320d` | Referencias regrabadas desde los originales sobre el esquema real; las fechas `DD/MM/YYYY HH24:MI` se normalizan |
+| (este) | Este documento |
+
+Archivos nuevos: `cliente/EsquemaDataSource.java`, `cliente/SaludClientesEndpoint.java`, `EsquemaDataSourceTest`, `ClientesConfigTest` y `tests/db/initdb/01_esquema_real.sh`. Archivos cambiados: `ClientesConfig`, `ClientesProperties`, `ClienteRoutingDataSource`, `application.properties`, `.env.example`, `ejecutar-contratos.sh`, `ClienteHttp` (prueba), `AislamientoClientesTest`, `datos_prueba.sql`, `docker-compose.local.yml` y `.gitignore`. Los controladores, servicios, DTO y entidades no cambiaron.
+
+### 11.3 Comprobaciones del Bloque C (repetido completo)
+
+Las referencias se volvieron a grabar desde **C1 y C2 originales** (tags) sobre el esquema real. Cada recorrido repetido salió 66/66 igual. Después, la app unificada se comparó contra esas referencias.
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Compilación y arranque | **Pasó.** `mvnw clean package`: BUILD SUCCESS, 27 pruebas (19 pasan y 8 se saltan, porque son de caja negra y necesitan la app en marcha). El arranque sobre el esquema real tiene 0 líneas `ERROR` y el log informa `un solo pool compartido fastcash-c1-c2`. La función real `sp_caja_cierreautomatico` cerró la caja olvidada en `public` (`CERRADO_AUTO`, saldo 10.00) y en `cliente2` (`CERRADO_AUTO`, 0.00). El login funciona por `/c1` y `/c2` |
+| 2 | Contrato `/c1` y `/c2` | **Pasó**, 66/66 en cada cliente, **en los dos modos**: pool compartido y pool por cliente |
+| 3 | Sin prefijo = C1 | **Pasó**, 66/66 en los dos modos |
+| 4 | Aislamiento | **Pasó**, 6/6 en los dos modos: JPA, JdbcTemplate, funciones almacenadas reales, lecturas, login cruzado y 80 + 80 peticiones concurrentes alternando clientes sobre **el mismo pool** (40/0 y 40/0) |
+| 4b | Salud con C2 caído | **Pasó.** `/actuator/health` y `/c2/actuator/health` dan 200 UP. `/actuator/clientes` da 503 con `c1` UP y `c2` DOWN (`PSQLException`). `/c1/api/maestros/categorias` sigue respondiendo 200 |
+| 5 | BD local vacía | **Pasó.** Con el esquema real y sin datos: 0 `ERROR`, login 401 (`Usuario no encontrado.`), categorías `[]` en los dos clientes y `/actuator/clientes` 200. Con una base sin ninguna tabla, la app sigue en pie y cada petición falla, igual que los originales; `/actuator/clientes` da 503 con el motivo (`faltan tablas o funciones`) |
+| 6 | Sin secretos nuevos | **Pasó.** Token, clave local, contraseñas antiguas y URLs de Railway con credenciales: 0 archivos. Solo `.env.example` está versionado. `esquema.sql` no está en el repo ni en el historial y está ignorado; no hay texto del volcado en el repo |
+| 7 | `git status` | **Pasó.** C1 limpio en `unificacion-backend`. C2 limpio en `main` (`7045da7`), con una sola rama y sin stash |
+| — | Control negativo | C2 con la regla de C1 (efectivo sin N° de operación): 50/66, **FALLA**, como se esperaba |
+
+### 11.4 Respuestas que cambiaron respecto a lo grabado antes
+
+Cambian 25 pasos de 66 en C1 y 23 en C2. **Ninguno se debe a la app unificada**: los originales y la unificada dan lo mismo (66/66). Cambian porque antes las funciones eran SIMULADAS y ahora son las reales. Lo grabado ahora es **lo que producción responde hoy**.
+
+**Por los datos de prueba (no es comportamiento):**
+- **S09, S19, S27:** el rol `ADMIN` ahora se llama `ADMINISTRADOR`, porque es el nombre que buscan las funciones reales.
+- **S36 (C2):** aparece `saldoInicial: 0.0`. Antes era NULL y el JSON lo omitía; ahora la columna es `NOT NULL` y `cliente2.sp_caja_abrir` abre siempre con 0.
+
+**Por las funciones reales (así responde producción):**
+- **S29, S30, cierre sin caja abierta:** la función real no da error; devuelve una fila `estado: CERRADO` con ceros. Por eso ambos clientes devuelven las columnas de la función en minúsculas, no el mapa por defecto. Ese mapa por cliente (`cierre-vacio-claves`) solo sale si la función falla.
+- **S45, S46, S58, cierre con caja:** C1 y C2 tienen **la misma** función, con las columnas `estado`, `ventasqr`, `ventastransferencia`, `ventastarjeta`, `totalvendido` y `totalanulado`. C1 **no** devuelve `saldoinicial`, `ventasefectivo` ni `saldoesperadoencaja` (eran del stub).
+- **S37, S40, S41, registrar venta:** devuelve `status`, `ventaid` y `comprobante` con 8 dígitos (`T001-00000001`). No hay `mensaje` ni `total`.
+- **S42, venta sin detalles:** la función real no valida este caso. Falla por el `NOT NULL` de `importetotal` y el mensaje interno de PostgreSQL llega al frontend.
+- **S43, S44, historial:** `cajero` es el username. Además llegan `familia` (categorías), `formapago`, `refoperacion` e `importetotal`, y se muestra el comprobante externo cuando existe.
+- **S47, detalle del cierre:** la función real guarda el N° de la TARJETA en `LoteTarjeta`, y el SQL Java del detalle lo muestra como `Lote: LOTE-123`.
+- **S48, S49 (C1), gráficos:** cambia el orden de las categorías. La consulta Java hace `GROUP BY` sin `ORDER BY`, así que el orden lo decide PostgreSQL.
+- **S50, S51, reporte de ventas:** columnas reales con espacios (`Fecha Hora`, `Ticket Sistema`, `Metodo Pago`...), una fila por pago y la fecha como texto `DD/MM/YYYY HH24:MI`.
+- **S53, S54, reporte por cajas:** `apertura` y `cierre` van como texto, junto con `totalvendido` y `totalanulado`.
+- **S55, anular:** devuelve `status` y `mensaje`, sin `ventaid`.
+- **S56, S57, anular otra vez o una venta inexistente: el código pasa de 400 a 200.** La función real no lanza error: devuelve `status: ERROR` y un mensaje, y la app responde **200** con ese cuerpo. El 400 de antes venía del stub. El frontend tiene que mirar `status`, no el código HTTP.
+- **S59, cerrar caja:** C1 devuelve `saldoinicial`, `totalvendido`, `saldofinalreal` y `diferencia = real − (inicial + vendido)` (150 − 181 = −31), sin `sesionid`. C2 devuelve `status`, `mensaje` y `totalvendido`.
+
+### 11.5 Qué sigue siendo simulado
+
+- **Los datos de prueba** (usuarios, categorías, ventas): no hay datos reales, a propósito.
+- **El certificado SSL local.**
+- La estructura y las funciones **ya son las reales**. El volcado no incluye roles, permisos (GRANT) ni configuración de la base de Railway.
+
+### 11.6 Riesgos pendientes
+
+- **Contraseñas expuestas:** S4 y S7 siguen en el historial de GitHub (y S7 en el código de C2). Hay que cambiarlas.
+- **Token compartido:** el token fijo sirve para los dos clientes, y `/api/caja/estado` devuelve el hash de la contraseña (P4). Sin cambios, a propósito.
+- **Mensajes internos de PostgreSQL en las respuestas:** pasa en S42 y en el login cuando faltan tablas. Es comportamiento de producción hoy.
+- **Errores de negocio con 200:** anular una venta ya anulada o inexistente responde 200 con `status: ERROR`. Es lo real; el frontend no debe depender del código HTTP para eso.
+- **Orden sin `ORDER BY`** en los gráficos y en otras consultas por grupos: podría variar entre versiones o planes de PostgreSQL.
+- **Funciones sobrecargadas en `public`:** `sp_caja_abrir` y `sp_caja_cerrar` tienen versiones de 1 y 2 parámetros, y `sp_ventas_registrar` tiene versiones `json` y `jsonb`. Hoy funciona porque C1 llama con 2 parámetros y con `::jsonb`, y C2 solo ve `cliente2`. Si alguien añade `public` al `search_path` de C2, `sp_caja_abrir(?)` podría volverse ambiguo.
+- **Pool compartido:** un pico de un cliente puede ocupar conexiones del otro, hasta 10 en total. Si hiciera falta reservar capacidad, basta con `FASTCASH_CONEXION_COMPARTIDA=false`.
+- **Monitoreo en Railway:** si Railway reinicia el servicio según el healthcheck, `/actuator/health` ya no reflejará caídas de la base. Para alertas hay que vigilar `/actuator/clientes`.
+- **Sin migraciones:** la estructura de producción solo vive en la base y en este volcado.
+
+### 11.7 Pasos que faltan
+
+1. **P5:** probar el frontend React en local contra `http://127.0.0.1:8090/c1` y `/c2`.
+2. **P4:** decidir las correcciones de seguridad (token por cliente, ocultar el hash, mensajes de error). Cada una cambia el contrato.
+3. Cambiar las contraseñas S4 y S7.
+4. Valorar convertir `esquema.sql` en una migración inicial (Flyway) dentro del repo, si se aprueba versionar la estructura.
+5. **Despliegue en paralelo, solo con autorización:** un servicio nuevo con `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` y `FASTCASH_API_TOKEN`; vigilar `/actuator/clientes`; cambiar la URL base de cada frontend de uno en uno.
+6. Hacer push de `unificacion-backend` cuando se autorice.
