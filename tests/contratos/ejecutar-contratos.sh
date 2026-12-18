@@ -3,7 +3,8 @@
 #  Pruebas de contrato FastCash - SOLO EN LOCAL (Docker + .env.local)
 #
 #  Uso:  tests/contratos/ejecutar-contratos.sh <comando>
-#    bd-arriba  levanta PostgreSQL local con tablas y funciones SIMULADAS
+#    bd-arriba  levanta PostgreSQL 17 local con el esquema REAL (../esquema.sql,
+#               solo estructura, fuera del repo; ruta en LOCAL_DB_ESQUEMA)
 #    bd-abajo   detiene y borra la BD local
 #    grabar     compila C1 y C2 ORIGINALES desde sus tags y graba
 #               tests/contratos/referencia-c1.json y referencia-c2.json
@@ -58,10 +59,14 @@ generar_ssl() {
     -out tests/db/ssl/server.crt -keyout tests/db/ssl/server.key >/dev/null 2>&1
 }
 
+ESQUEMA_REAL="${LOCAL_DB_ESQUEMA:-$RAIZ/../esquema.sql}"
+
 bd_arriba() {
+  [ -s "$ESQUEMA_REAL" ] || { echo "Falta el volcado del esquema real: $ESQUEMA_REAL (pg_dump --schema-only). No se versiona."; exit 1; }
   generar_ssl
   "${COMPOSE[@]}" up -d --wait
-  echo "BD local lista en 127.0.0.1:${LOCAL_DB_PORT} (esquemas public y cliente2, funciones SIMULADAS)"
+  "${COMPOSE[@]}" logs db-local 2>/dev/null | grep -E "Esquema real cargado|ERROR" || true
+  echo "BD local lista en 127.0.0.1:${LOCAL_DB_PORT} (PostgreSQL 17, esquema real de public y cliente2)"
 }
 
 bd_abajo() { "${COMPOSE[@]}" down -v; }

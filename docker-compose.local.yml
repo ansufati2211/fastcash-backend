@@ -5,12 +5,15 @@
 #  SSL activado con un certificado autofirmado local, porque la app exige
 #  sslmode=require (igual que en Railway). El certificado lo genera
 #  tests/contratos/ejecutar-contratos.sh en tests/db/ssl/ (ignorado por git).
+#  Estructura: el volcado REAL de produccion (solo estructura, sin datos),
+#  que vive FUERA del repo (por defecto ../esquema.sql) y nunca se versiona.
+#  Misma version mayor que produccion: PostgreSQL 17.
 # =====================================================================
 name: ${LOCAL_DB_PROYECTO:-fastcash-local}
 
 services:
   db-local:
-    image: postgres:15-alpine
+    image: postgres:17-alpine
     container_name: ${LOCAL_DB_CONTENEDOR:-fastcash-db-local}
     environment:
       POSTGRES_DB: ${LOCAL_DB_NAME:?Falta LOCAL_DB_NAME en .env.local}
@@ -21,8 +24,16 @@ services:
     ports:
       - "127.0.0.1:${LOCAL_DB_PORT:-55432}:5432"
     volumes:
-      # Tablas y funciones SIMULADAS. Para una BD sin nada, apuntar LOCAL_DB_INITDB a una carpeta vacia.
+      # Carga el esquema real (public = C1, cliente2 = C2). Para una BD sin nada,
+      # apuntar LOCAL_DB_INITDB a una carpeta vacia.
       - ${LOCAL_DB_INITDB:-./tests/db/initdb}:/docker-entrypoint-initdb.d:ro
+      # Volcado real fuera del repo. create_host_path=false: si falta, falla en vez de crear una carpeta.
+      - type: bind
+        source: ${LOCAL_DB_ESQUEMA:-../esquema.sql}
+        target: /esquema/esquema.sql
+        read_only: true
+        bind:
+          create_host_path: false
       - ./tests/db/ssl:/ssl-origen:ro
     entrypoint:
       - sh

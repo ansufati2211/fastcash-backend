@@ -39,3 +39,7 @@ build/
 
 ### Certificado SSL autofirmado de la BD local de pruebas ###
 tests/db/ssl/
+
+### Volcado del esquema real de produccion: vive fuera del repo (../esquema.sql) ###
+esquema.sql
+*.dump

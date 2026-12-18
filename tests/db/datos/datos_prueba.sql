@@ -6,16 +6,20 @@
 --  (hash bcrypt fijo, generado con pgcrypto; no es una credencial real).
 --  Los datos de cada esquema son distintos a proposito para detectar
 --  cualquier mezcla entre clientes.
+--  Tablas y columnas: las del esquema real de produccion (PostgreSQL 17).
+--  Los roles se llaman ADMINISTRADOR y CAJERO porque las funciones reales
+--  reconocen al administrador por el nombre 'ADMINISTRADOR'.
 -- =====================================================================
 
 -- ------------------------- public (cliente 1) ------------------------
-TRUNCATE public.PagosRegistrados, public.VentaDetalle, public.Ventas, public.SesionesCaja,
-         public.UsuarioTurnos, public.Usuarios, public.Roles, public.Turnos,
-         public.CategoriasVenta, public.EntidadesFinancieras, public.TiposComprobante
+TRUNCATE public.ComprobantesEmitidos, public.PagosRegistrados, public.VentaDetalle, public.Ventas,
+         public.SesionesCaja, public.UsuarioTurnos, public.Usuarios, public.Roles, public.Turnos,
+         public.CategoriasVenta, public.EntidadesFinancieras, public.TiposComprobante,
+         public.SysConfig_Licencia
          RESTART IDENTITY CASCADE;
 
 INSERT INTO public.Roles (Nombre, Descripcion) VALUES
-  ('ADMIN', 'Administrador C1'),
+  ('ADMINISTRADOR', 'Administrador C1'),
   ('CAJERO', 'Cajero C1');
 
 INSERT INTO public.Turnos (Nombre, HoraInicio, HoraFin, Activo) VALUES
@@ -45,13 +49,14 @@ INSERT INTO public.SesionesCaja (UsuarioID, TurnoID, FechaInicio, SaldoInicial, 
   (1, 1, now() - interval '1 day', 10.00, 'ABIERTO');
 
 -- ------------------------- cliente2 (cliente 2) ----------------------
-TRUNCATE cliente2.PagosRegistrados, cliente2.VentaDetalle, cliente2.Ventas, cliente2.SesionesCaja,
-         cliente2.UsuarioTurnos, cliente2.Usuarios, cliente2.Roles, cliente2.Turnos,
-         cliente2.CategoriasVenta, cliente2.EntidadesFinancieras, cliente2.TiposComprobante
+TRUNCATE cliente2.ComprobantesEmitidos, cliente2.PagosRegistrados, cliente2.VentaDetalle, cliente2.Ventas,
+         cliente2.SesionesCaja, cliente2.UsuarioTurnos, cliente2.Usuarios, cliente2.Roles, cliente2.Turnos,
+         cliente2.CategoriasVenta, cliente2.EntidadesFinancieras, cliente2.TiposComprobante,
+         cliente2.SysConfig_Licencia
          RESTART IDENTITY CASCADE;
 
 INSERT INTO cliente2.Roles (Nombre, Descripcion) VALUES
-  ('ADMIN', 'Administrador C2'),
+  ('ADMINISTRADOR', 'Administrador C2'),
   ('CAJERO', 'Cajero C2');
 
 INSERT INTO cliente2.Turnos (Nombre, HoraInicio, HoraFin, Activo) VALUES
@@ -76,5 +81,6 @@ INSERT INTO cliente2.TiposComprobante (CodigoSUNAT, Nombre, Serie, CorrelativoAc
   ('00', 'TICKET', 'T201', 0, FALSE, FALSE, TRUE),
   ('03', 'BOLETA', 'B201', 0, TRUE,  TRUE,  TRUE);
 
+-- SaldoInicial es NOT NULL en el esquema real; C2 abre siempre con 0 (cliente2.sp_caja_abrir).
 INSERT INTO cliente2.SesionesCaja (UsuarioID, TurnoID, FechaInicio, SaldoInicial, Estado) VALUES
-  (1, 1, now() - interval '1 day', NULL, 'ABIERTO');
+  (1, 1, now() - interval '1 day', 0, 'ABIERTO');

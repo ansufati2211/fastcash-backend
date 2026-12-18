@@ -101,7 +101,8 @@ class AislamientoClientesTest {
         assertEquals(0, en("cliente2", "SesionesCaja WHERE UsuarioID = 2 AND Estado = 'ABIERTO'"));
 
         assertEquals(200, c2.enviar("POST", "/api/caja/abrir", "{\"usuarioID\":2,\"saldoInicial\":55}", tokenC2, Map.of()).get("status").asInt());
-        assertEquals(1, en("cliente2", "SesionesCaja WHERE UsuarioID = 2 AND Estado = 'ABIERTO' AND SaldoInicial IS NULL"));
+        // C2 no envia el saldo: cliente2.sp_caja_abrir(usuario) abre siempre con 0 (no con 55)
+        assertEquals(1, en("cliente2", "SesionesCaja WHERE UsuarioID = 2 AND Estado = 'ABIERTO' AND SaldoInicial = 0"));
         assertEquals(1, en("public", "SesionesCaja WHERE UsuarioID = 2 AND Estado = 'ABIERTO'"));
 
         // venta en efectivo por /c2 se rechaza (regla C2) y no escribe nada en ningun esquema
