@@ -1,3 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
 *.sh text eol=lf
+# SQL y scripts que se montan en el contenedor Linux de la BD local: siempre LF
+tests/db/**/*.sql text eol=lf
