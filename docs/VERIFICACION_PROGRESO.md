@@ -46,3 +46,16 @@ Script: `tests/frontend/flujo-e2e.js` (Edge con playwright-core, fuera de los re
 | Pruebas | **18/18** | `pytest` con Gemini simulado y una red de seguridad que falla si algo llama a Gemini; consola cp1252 y 3 semillas de hash |
 | Dockerfile + `/ia` | Hecho | Imagen de 295 MB, `(healthy)`, unos 61 MB de RAM. Por Caddy en `https://localhost:8443/ia`: salud 200, sin clave 401, no imagen 400, 9 MB → 413 (app), 11 MB → 413 (Caddy), `/docs` 404. **No se llamó a Gemini**, ni con la clave falsa |
 | Docs | Hecho | DESPLIEGUE §11 y checklist B.6 |
+
+## Final
+
+- `git status`: los 4 repos limpios. `fastcash-backendC2` sigue en `main` (`7045da7`), con una sola rama, sin stash y solo el tag de la Fase 0: **sin cambios**.
+- Sin push. No se usó Railway ni la BD de producción. No se llamó a Gemini.
+- El entorno de prueba se desmontó: contenedores y volúmenes de prueba borrados, y también los `.env.c1`/`.env.c2` y `dist-*` locales que apuntaban a localhost.
+
+Pendiente de una persona (esta noche):
+1. Push de `unificacion-backend` (fastcash-backend) y de `preparar-servidor` (fastcashC2-react y FastCash-ia).
+2. Dominio y DNS hacia el servidor; puertos 80 y 443 abiertos.
+3. Secretos en `.env.servidor`: el mismo `FASTCASH_API_TOKEN` de Railway, una `DB_PASSWORD` nueva, `GOOGLE_API_KEY` e `IA_API_KEY`, y la `DATABASE_PUBLIC_URL` de Railway para la migración.
+4. Ruta de GitHub Pages de C1 (`VITE_BASE` de `.env.c1`) y nombre de su PWA.
+5. Ventana sin ventas acordada con los dos clientes.
