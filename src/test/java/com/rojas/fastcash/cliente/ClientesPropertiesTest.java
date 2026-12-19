@@ -36,6 +36,16 @@ class ClientesPropertiesTest {
     }
 
     @Test
+    void poolerDeNeonSeRechazaYLaConexionDirectaNo() {
+        // con el pooler (modo transaccion) el search_path de un cliente puede llegar a otro
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> config(
+                "jdbc:postgresql://ep-abc-123-pooler.sa-east-1.aws.neon.tech/neondb", "public").validar());
+        assertTrue(e.getMessage().contains("-pooler"));
+        assertDoesNotThrow(() -> config(
+                "jdbc:postgresql://ep-abc-123.sa-east-1.aws.neon.tech/neondb", "public").validar());
+    }
+
+    @Test
     void clientePorDefectoDebeExistir() {
         ClientesProperties p = config("jdbc:postgresql://127.0.0.1:1/x", "public");
         p.setClientePorDefecto("c2");

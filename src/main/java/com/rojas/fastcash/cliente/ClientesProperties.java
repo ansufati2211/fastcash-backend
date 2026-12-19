@@ -73,6 +73,14 @@ public class ClientesProperties {
                 throw new IllegalStateException("Falta la URL de BD del cliente " + id
                         + ": define " + var + "_DATABASE_URL (o DATABASE_URL)");
             }
+            // El pooler de Neon (PgBouncer en modo transaccion) reparte cada transaccion en
+            // cualquier conexion fisica: el "SET search_path" del cliente se pierde o pasa a
+            // otro cliente, y C1 podria escribir en el esquema de C2. Solo conexion directa.
+            if (c.getUrl().toLowerCase().contains("-pooler.")) {
+                throw new IllegalStateException("La URL de BD del cliente " + id + " usa el pooler de Neon (-pooler). "
+                        + "Usa la conexion directa (la URL sin '-pooler'): el esquema de cada cliente "
+                        + "se fija por conexion y el pooler no lo conserva.");
+            }
             if (c.getEsquema() == null || !ESQUEMA_VALIDO.matcher(c.getEsquema()).matches()) {
                 throw new IllegalStateException("Esquema no valido para el cliente " + id + ": '" + c.getEsquema() + "'");
             }
