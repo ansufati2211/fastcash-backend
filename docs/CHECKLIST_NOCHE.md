@@ -50,7 +50,7 @@ Convenciones:
   **Esperado:** al final, `Container fastcash-backend Healthy` y `Container fastcash-caddy Healthy`, sin errores.
 - [ ] **B.2 Estado.**
   `$ docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia ps`
-  **Esperado:** `fastcash-db` y `fastcash-backend` en `(healthy)`; `fastcash-caddy` y `fastcash-ia` en `Up`.
+  **Esperado:** `fastcash-db`, `fastcash-backend` y `fastcash-ia` en `(healthy)`; `fastcash-caddy` en `Up`.
 - [ ] **B.3 Certificado HTTPS.**
   `$ docker logs fastcash-caddy 2>&1 | grep -i "certificate obtained"`
   **Esperado:** una línea con `certificate obtained successfully` y `<DOMINIO>`. Si no aparece, revisar el DNS (0.4) y el puerto 80 (A.2).

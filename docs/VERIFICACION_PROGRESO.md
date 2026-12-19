@@ -35,5 +35,14 @@ Entorno de prueba en marcha: `fastcash-db-local` (54329), stack de servidor `fas
 
 Script: `tests/frontend/flujo-e2e.js` (Edge con playwright-core, fuera de los repos).
 
-## Bloque 3: lector IA
-Pendiente.
+## Bloque 3: lector IA (`FastCash-ia`, rama `preparar-servidor`, `c082b95`)
+
+| Paso | Estado | Detalle |
+|---|---|---|
+| Clave en header | Hecho | `X-API-Key` comparada con `IA_API_KEY` en tiempo constante; sin clave o con una incorrecta, 401. `/salud` va sin clave |
+| CORS por entorno | Hecho | `IA_CORS_ORIGENES` (vacío = ninguno). Por Caddy: origen permitido 200 con `Allow-Origin`; otro origen 400 sin `Allow-Origin` |
+| Codificación en Windows | Hecho | **Reproducido** con el código original y la consola en cp1252: HTTP 500 `Internal Server Error` sin detalle (el `print("❌")` lanzaba `UnicodeEncodeError`). Con el código nuevo, en las mismas condiciones: 502 `Error al consultar Gemini: RuntimeError: cuota agotada (simulado)` |
+| Formato fijo | Hecho | `{operacion, monto, banco, fecha, titular_pagador}` con `response_schema` y normalización. El prompt aclara que el titular es quien **paga** |
+| Pruebas | **18/18** | `pytest` con Gemini simulado y una red de seguridad que falla si algo llama a Gemini; consola cp1252 y 3 semillas de hash |
+| Dockerfile + `/ia` | Hecho | Imagen de 295 MB, `(healthy)`, unos 61 MB de RAM. Por Caddy en `https://localhost:8443/ia`: salud 200, sin clave 401, no imagen 400, 9 MB → 413 (app), 11 MB → 413 (Caddy), `/docs` 404. **No se llamó a Gemini**, ni con la clave falsa |
+| Docs | Hecho | DESPLIEGUE §11 y checklist B.6 |

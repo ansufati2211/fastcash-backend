@@ -323,8 +323,10 @@ Servicio aparte (`FastCash-ia`, rama `preparar-servidor`). Lee la foto de un vou
   `titular_pagador` es **quien paga** (quien envía el dinero), no quien lo recibe. Un dato que no aparece llega como `""`; `monto` llega como `null`.
 - **Errores:** `{"detail": "..."}` con el motivo: 400 (no es una imagen), 401 (clave), 413 (imagen grande), 502 (Gemini falló, con el detalle del error) y 500 (error interno, con su tipo y mensaje).
 - **Salud:** `GET https://<DOMINIO>/ia/salud` → `{"status":"UP"}`. No llama a Gemini.
+- **Pruebas** sin llamar a Gemini (cliente simulado): en `FastCash-ia`, `pip install -r requirements.txt -r requirements-dev.txt && python -m pytest -q` (18 pruebas).
+- **Memoria** medida: unos 60 MB.
 
-Desde un frontend:
+Hoy **ningún frontend llama todavía al lector IA**: `fastcashC2-react` no lo usa. Cuando un frontend lo use, sería así:
 
 ```js
 const datos = new FormData();
