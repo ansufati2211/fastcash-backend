@@ -1,5 +1,7 @@
 # Checklist de la instalación (esta noche)
 
+> **Cambio del 2026-12-19:** la base ya no está en el servidor sino en **Neon**, el HTTPS lo pone **Cloudflare Tunnel** (sin abrir puertos ni pedir certificado) y hay un respaldo en **Render**. Las partes de esta guía sobre `fastcash-db`, los puertos 80/443, el registro DNS A y Let's Encrypt **ya no aplican**: seguir [NEON_CLOUDFLARE.md](NEON_CLOUDFLARE.md) para eso.
+
 Seguir en orden y marcar cada casilla. Si un paso no da el resultado esperado, **parar** y revisar [DESPLIEGUE.md](DESPLIEGUE.md) antes de seguir. Mientras no se cambien los frontends (fase E), los clientes siguen usando Railway, así que hasta ese momento parar no afecta a nadie.
 
 Convenciones:

@@ -1,5 +1,7 @@
 # FastCash: despliegue en servidor propio
 
+> **Cambio del 2026-12-19:** la base ya no está en el servidor sino en **Neon**, el HTTPS lo pone **Cloudflare Tunnel** (sin abrir puertos ni pedir certificado) y hay un respaldo en **Render**. Las partes de esta guía sobre `fastcash-db`, los puertos 80/443, el registro DNS A y Let's Encrypt **ya no aplican**: seguir [NEON_CLOUDFLARE.md](NEON_CLOUDFLARE.md) para eso.
+
 Esta guía es para quien instala FastCash en un servidor nuevo sin conocer el proyecto. La lista corta para la noche de la instalación está en [CHECKLIST_NOCHE.md](CHECKLIST_NOCHE.md).
 
 ## 1. Qué se instala

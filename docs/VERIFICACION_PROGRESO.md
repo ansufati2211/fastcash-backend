@@ -192,3 +192,25 @@ Con OK del responsable: `git push --no-tags -u origin refs/heads/<rama>:refs/hea
 | `fastcashC1-react` | `preparar-servidor` | **Rechazado**, rc 128: `403 Permission to Jesus9Rojas/fastcashC1-react.git denied to ansufati2211`. La rama queda en local (`217c9d1`) |
 
 Antes del push de C1 se revisó: sin archivos de CI ni despliegue en la rama; el único workflow es el dinámico de Pages, con 7 ejecuciones, todas de `gh-pages`; el entorno `github-pages` solo admite `gh-pages`, y no hay otros deployments.
+
+## Sesión 2026-12-19 (tarde): Cloudflare Tunnel, Neon y respaldo en Render
+
+Decisión del responsable: una sola base en **Neon** para el servidor propio y el respaldo; HTTPS con **Cloudflare**; todo en la rama de pruebas `unificacion-backend`. Guía: `docs/NEON_CLOUDFLARE.md`.
+
+| Cambio | Detalle |
+|---|---|
+| `docker-compose.servidor.yml` | Sin `db` (la base es Neon) ni `ports`. Nuevo servicio `cloudflared` (`TUNNEL_TOKEN`). Backend con `DATABASE_URL/USER/PASSWORD` de Neon, `verify-full` y `DATABASE_MIN_IDLE=0` |
+| `deploy/Caddyfile` | Solo HTTP en `:80`, `auto_https off`, `admin off`. Mismas rutas `/c1`, `/c2`, `/ia` y 404 para el resto |
+| `ClientesProperties.validar()` | La app no arranca si la URL de BD usa el pooler de Neon (`-pooler`): con PgBouncer en modo transacción el `search_path` de un cliente podría llegar al otro. Prueba nueva |
+| `application.properties` | `minimum-idle` = `DATABASE_MIN_IDLE` (por defecto 1, como antes) y `sslfactory` = `DATABASE_SSLFACTORY` (por defecto `NonValidatingFactory`, como antes) |
+| `scripts/migrar-bd.sh` / `.ps1` | Destino Neon; se niegan a restaurar por el pooler |
+| `render.yaml` | Respaldo `fastcash-backend-respaldo`, Docker, plan gratuito, misma base |
+| `deploy/cloudflare-worker/` | Worker: servidor propio primero y respaldo si no responde (`530/521-523/502/503`; `504/520/524` solo lecturas); cron cada 5 min que despierta el respaldo |
+
+Comprobaciones:
+- `mvnw test`: BUILD SUCCESS, 28 pruebas (20 pasan, 8 se saltan porque necesitan Docker y BD).
+- Worker: `node --test`, 10/10 con fetch simulado.
+- YAML y TOML válidos.
+- TLS `verify-full` + `DefaultJavaSSLFactory` (pgjdbc 42.7.5) contra un host real de Neon con un endpoint inventado: pasa TLS y falla en la autenticación, como se esperaba.
+
+**No probado aquí:** esta PC no tiene Docker, ni hay cuentas de Cloudflare, Neon o Render. Falta el recorrido real de la guía, secciones 6 a 8.
