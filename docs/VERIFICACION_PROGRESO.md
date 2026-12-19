@@ -125,9 +125,56 @@ Comprobaciones:
 - `CHECKLIST_NOCHE.md`: 0.1 hecho, 0.1b (repo de C1), URL de Railway de C1 en 0.2, fases D y E por repo, `npx gh-pages -d dist-cN` en vez de `pnpm run deploy`, la nota de lo pendiente en C1, R.1 con `pnpm run deploy`, y el apartado final **Antes de apagar Railway** (AR.1-AR.6, plan de vuelta atrás y cambiar la clave de la BD de Railway).
 - `DESPLIEGUE.md` §1 y §8: C1 con su propio repo.
 
+### Recorrido local de C1 contra el stack del servidor (2026-12-19)
+
+**Montaje.** Todo en local; nada contra Railway ni producción.
+- Stack: `docker-compose.servidor.yml` con `DOMINIO=localhost`, HTTPS en `:8443`, y un env de prueba en el scratchpad (token y clave generados al momento).
+- Imagen: `fastcash-backend:servidor` recompilada desde HEAD. La anterior era previa a `fedfd8f`, que cambia `application.properties`.
+- BD: `esquema.sql` real con el filtro de `tests/db/initdb/01_esquema_real.sh` (public 13 tablas/24 funciones, cliente2 13/21) y `tests/db/datos/datos_prueba.sql`.
+- Frontend: `fastcashC1-react` `preparar-servidor` compilado con `VITE_API_URL=https://localhost:8443/c1/api` y servido con `vite preview` en `http://localhost:4173/fastcashC1-react/`.
+- Navegador: Edge real con playwright-core (script fuera de los repos).
+
+| Paso (cajero1) | Resultado |
+|---|---|
+| Login | OK, `POST /c1/api/auth/login` 200 |
+| Abrir caja | OK, `Caja abierta exitosamente` |
+| Venta en efectivo | **No existe en C1.** El menú solo tiene Venta Digital (QR), Venta Tarjeta y Transferencias, y las tres piden N° de operación |
+| Venta Digital/QR con N° de operación | OK, `B001-00000001` |
+| Venta por transferencia con N° de operación | OK, `B001-00000002` |
+| Historial | OK, las dos ventas |
+| Anular la venta QR | OK, `Venta anulada correctamente`; en el historial figura ANULADO |
+| Cierre de caja | OK, `Caja cerrada correctamente`, y vuelve al login |
+| Historial tras el cierre | QR ANULADO, transferencia PAGADO, caja CERRADO |
+| Llamadas | Las 21 van a `/c1/api`; 0 errores JS |
+
+**Resultado: 12/12 comprobaciones.** Lo pendiente conocido se confirmó:
+- 2.ª anulación: el backend responde `status: ERROR`, y C1 la muestra como éxito.
+- Cierre: C1 no pide el saldo contado y envía `saldoFinalReal: 0` (diferencia −30.00).
+
+**Solo se escribe en `public`.** Foto de cada tabla y secuencia antes y después: filas, md5 del contenido y `n_tup_ins/upd/del` de `pg_stat_user_tables`.
+- `cliente2`: las 13 tablas y las 13 secuencias, iguales.
+- `public`: solo cambian `ventas`, `ventadetalle`, `pagosregistrados`, `sesionescaja` y `tiposcomprobante` (correlativo 0 → 2), con sus secuencias.
+- El cierre automático de las cajas de ayer de los dos esquemas lo hace el backend al arrancar, antes de la primera foto.
+
+Al terminar se desmontó todo: `down -v`, sin contenedores, volúmenes ni red `fastcash`, puertos 4173 y 8443 libres, y borrados el env de prueba y los `.env.c1`/`dist-c1` temporales.
+
+### Compose sin claves de IA (2026-12-19)
+
+**Problema** (lo encontró el recorrido): `docker compose` no arrancaba sin `GOOGLE_API_KEY`/`IA_API_KEY`, aunque no se usara `--profile ia`. Compose interpola también los servicios de un perfil inactivo, y las variables tenían `:?`.
+
+**Arreglo:** `${GOOGLE_API_KEY:-}` y `${IA_API_KEY:-}`. Si faltan con el perfil, el lector IA ya se niega a arrancar por su cuenta (`main.py:49-57`).
+
+Comprobado con un env **sin** esas dos líneas:
+- `config --services` sin perfil: rc 0, `db backend caddy`. Con `--profile ia`: rc 0, también `ia`. Control: la versión anterior (HEAD) falla con `required variable GOOGLE_API_KEY is missing`.
+- Las demás obligatorias siguen exigidas: sin `FASTCASH_API_TOKEN`, `config` falla con `Falta FASTCASH_API_TOKEN`.
+- Arranque real sin perfil (`up -d --wait`): db, backend y caddy `Healthy`. `/c1` y `/c2/actuator/health` dan `UP`, `/actuator/clientes` da 503 (BD vacía, lo esperado) y `/ia/salud` da 502 (sin IA).
+- Con `--profile ia` y sin claves: `up --wait` falla (rc 1, `container fastcash-ia is unhealthy`) y el log dice `Falta la variable de entorno GOOGLE_API_KEY`.
+
+Checklist B.1 y DESPLIEGUE §3.1 actualizados.
+
 ### Pendiente a mano (al cierre del 2026-12-19)
 
-1. Decidir si se suben `fastcashC1-react` `preparar-servidor` (`217c9d1`, todavía no existe en el remoto) y el commit nuevo de `fastcashC2-react` (`58d308d`).
+1. ~~Subir `fastcashC1-react` `preparar-servidor` y el commit nuevo de `fastcashC2-react`~~: subidos el 2026-12-19 (ver abajo).
 2. Decidir si se lleva a C1 el arreglo del cierre (saldo contado) y el de anular. Hay que hacerlo a mano sobre su `CierreCaja.jsx` y su `HistorialVentas.jsx`.
 3. Dominio y DNS; puertos 80 y 443.
 4. Rellenar `.env.servidor` siguiendo `entrega-servidor/.env.servidor.plantilla`.

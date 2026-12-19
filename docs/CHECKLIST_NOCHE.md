@@ -13,7 +13,8 @@ Convenciones:
 - [x] **0.1 Ramas subidas** (2026-12-19): `unificacion-backend` (fastcash-backend) y `preparar-servidor` (FastCash-ia y fastcashC2-react). Subirlas no disparó ningún despliegue (ver VERIFICACION_PROGRESO.md, pasos 1 y 2).
   `$ git ls-remote --heads https://github.com/ansufati2211/fastcash-backend.git unificacion-backend`
   **Esperado:** una línea con un hash y `refs/heads/unificacion-backend`.
-- [ ] **0.1b Frontend de C1.** C1 tiene **su propio repo**, `Jesus9Rojas/fastcashC1-react`. Su rama `preparar-servidor` (sale de `1594e9d`, el commit publicado hoy, no de `main`) está **solo en local** hasta que el responsable diga de subirla. Para la fase D hace falta subirla o trabajar desde esa copia local. **No** se usa `fastcashC2-react` para C1.
+- [x] **0.1b Frontend de C1** (2026-12-19). C1 tiene **su propio repo**, `Jesus9Rojas/fastcashC1-react`. Su rama `preparar-servidor` sale de `1594e9d` (el commit publicado hoy, no de `main`) y está subida. **No** se usa `fastcashC2-react` para C1.
+  `$ git ls-remote --heads https://github.com/Jesus9Rojas/fastcashC1-react.git preparar-servidor`
 - [ ] **0.2 Anotar las URL actuales de Railway** de cada frontend, para volver atrás. Son el `VITE_API_URL` del `.env` versionado de cada repo.
   **Esperado:** C1 = `https://fastcash-backend-production.up.railway.app/api` (`fastcashC1-react/.env`) y C2 = `https://fastcash-backendc2-production.up.railway.app/api` (`fastcashC2-react/.env`).
 - [ ] **0.3 Conseguir los secretos** (no escribirlos en chats ni en el repo): el token actual del backend (`FASTCASH_API_TOKEN`), la `DATABASE_PUBLIC_URL` de la BD en Railway y, si se instala la IA, la `GOOGLE_API_KEY`.
@@ -47,7 +48,8 @@ Convenciones:
 
 - [ ] **B.1 Compilar y arrancar.**
   `$ docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia up -d --build --wait`
-  Sin IA, quitar `--profile ia`. Tarda de 3 a 6 minutos la primera vez.
+  **Sin IA:** quitar `--profile ia` y dejar `GOOGLE_API_KEY` e `IA_API_KEY` vacías o sin poner: el compose arranca sin ellas (comprobado el 2026-12-19). Con `--profile ia` y alguna de las dos vacía, `--wait` falla con `container fastcash-ia is unhealthy` y `docker logs fastcash-ia` dice `Falta la variable de entorno GOOGLE_API_KEY`: rellenarla o quitar el perfil. Tarda de 3 a 6 minutos la primera vez.
+  Sin IA, B.6 se salta. En B.2 y R.3 se puede dejar `--profile ia`: ya no exige las claves y solo lista o para lo que está en marcha.
   **Esperado:** al final, `Container fastcash-backend Healthy` y `Container fastcash-caddy Healthy`, sin errores.
 - [ ] **B.2 Estado.**
   `$ docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia ps`
@@ -108,7 +110,7 @@ Cada cliente se compila **desde su propio repo**: C1 desde `fastcashC1-react` y 
 
 - [ ] **E.1 Publicar C1** desde `fastcashC1-react`: `> npx gh-pages -d dist-c1`. **No usar `pnpm run deploy`**: su `predeploy` recompila con el `.env` de Railway y publica `dist/`.
   **Esperado:** en `https://jesus9rojas.github.io/fastcashC1-react/`, al entrar, la pestaña Red de DevTools muestra llamadas a `https://<DOMINIO>/c1/api/...`.
-- [ ] **E.2 Prueba real en C1:** entrar, abrir caja, venta pequeña, anularla, revisar el historial y cerrar caja.
+- [ ] **E.2 Prueba real en C1:** entrar, abrir caja, venta pequeña (Venta Digital/QR o Transferencia, con N° de operación: C1 **no tiene venta en efectivo**), anularla, revisar el historial y cerrar caja. Este recorrido ya se probó en local contra el stack del servidor (VERIFICACION_PROGRESO.md, "Recorrido local de C1").
   **Esperado:** todo responde. En el servidor, `docker logs --since 10m fastcash-backend | grep -c ERROR` da `0`.
   **Pendiente en C1:** el frontend de C1 **no lleva** los arreglos de `fastcashC2-react` (no se aplicaban limpios: su código es distinto). El cierre de caja **no pide el saldo contado**: envía como saldo real el `saldoEsperado`, que vale 0 si el backend no lo informa (`fastcashC1-react/src/pages/CierreCaja.jsx:47` y `:200`). La segunda anulación se muestra como éxito, porque no mira `status` (`HistorialVentas.jsx:120`). Es igual que hoy con Railway, no un fallo nuevo del servidor.
 - [ ] **E.3 Publicar C2** desde `fastcashC2-react`: `> npx gh-pages -d dist-c2` (tampoco `pnpm run deploy`) y repetir la prueba de E.2 en C2.

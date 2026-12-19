@@ -32,11 +32,11 @@ Los repositorios:
 |---|---|---|
 | `fastcash-backend` | `unificacion-backend` | Backend unificado, `docker-compose.servidor.yml`, `deploy/Caddyfile`, `scripts/migrar-bd.*` y esta guía |
 | `FastCash-ia` | `preparar-servidor` | Lector IA y su `Dockerfile` |
-| `fastcashC1-react` | `preparar-servidor` | Frontend de C1. La rama sale del commit publicado hoy (`1594e9d`) y solo cambia la URL de la API. **Solo en local** hasta que el responsable la suba |
+| `fastcashC1-react` | `preparar-servidor` | Frontend de C1. La rama sale del commit publicado hoy (`1594e9d`) y solo cambia la URL de la API |
 | `fastcashC2-react` | `preparar-servidor` | Frontend de C2 |
 | `fastcash-backendC2` | — | Backend antiguo de C2. **No se usa ni se toca** |
 
-> `unificacion-backend` y las dos `preparar-servidor` de `FastCash-ia` y `fastcashC2-react` están subidas desde el 2026-12-19. La de `fastcashC1-react` sigue en local.
+> Las cuatro ramas están subidas desde el 2026-12-19: `unificacion-backend` y las `preparar-servidor` de `FastCash-ia`, `fastcashC1-react` y `fastcashC2-react`.
 
 ## 2. Requisitos
 
@@ -71,8 +71,8 @@ Viven en `.env.servidor`, junto a `docker-compose.servidor.yml`. La plantilla es
 | `FASTCASH_API_TOKEN` | Sí | Token que devuelve el login y que el backend exige en cada petición. **Debe ser exactamente el mismo valor que usa hoy el backend en Railway**. Si es otro, las sesiones abiertas en los frontends dejan de funcionar. Si falta, el backend no arranca |
 | `FASTCASH_CORS_ORIGENES` | Sí | Orígenes de los frontends, separados por comas, sin `/` final. Por ejemplo `https://usuario1.github.io,https://usuario2.github.io`. El navegador bloquea cualquier otro origen. Lo usan el backend y el lector IA |
 | `JAVA_OPTS` | No | Opciones de la JVM. Por defecto `-Xms96m -Xmx320m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError`. Medido en local: unos 315 MB al arrancar y unos 365 MB tras las pruebas, con un límite de 512 MB |
-| `GOOGLE_API_KEY` | Con IA | Clave de Google Gemini (Google AI Studio) para el lector IA |
-| `IA_API_KEY` | Con IA | Clave que el cliente del lector IA envía en el header `X-API-Key`. Nueva y aleatoria: `openssl rand -hex 32` |
+| `GOOGLE_API_KEY` | Con IA | Clave de Google Gemini (Google AI Studio) para el lector IA. Sin `--profile ia` puede quedar vacía: el compose arranca igual |
+| `IA_API_KEY` | Con IA | Clave que el cliente del lector IA envía en el header `X-API-Key`. Nueva y aleatoria: `openssl rand -hex 32`. Sin `--profile ia` puede quedar vacía. Con el perfil y vacía, el lector no arranca y `up --wait` falla |
 | `IA_REPO` | No | Carpeta del repo `FastCash-ia`. Por defecto `../FastCash-ia` |
 | `HTTP_PUERTO`, `HTTPS_PUERTO` | No | Puertos del host para Caddy. Por defecto 80 y 443. Cambiarlos solo para pruebas |
 

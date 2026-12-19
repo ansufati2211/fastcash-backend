@@ -76,8 +76,12 @@ services:
     container_name: fastcash-ia
     restart: unless-stopped
     environment:
-      GOOGLE_API_KEY: ${GOOGLE_API_KEY:?Falta GOOGLE_API_KEY en .env.servidor}
-      IA_API_KEY: ${IA_API_KEY:?Falta IA_API_KEY en .env.servidor}
+      # Sin ":?" a proposito: compose interpola todos los servicios, tambien los de
+      # un perfil no activo, y con ":?" no arrancaba nada sin estas claves aunque no
+      # se usara --profile ia. Si faltan con --profile ia, el lector IA se niega a
+      # arrancar (main.py, "Falta la variable de entorno ...") y "up --wait" falla.
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      IA_API_KEY: ${IA_API_KEY:-}
       IA_CORS_ORIGENES: ${FASTCASH_CORS_ORIGENES}
     networks: [interna]
     mem_limit: 256m
