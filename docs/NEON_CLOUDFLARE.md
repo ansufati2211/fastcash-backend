@@ -180,3 +180,38 @@ No hace falta ningún otro cambio en los frontends. Si la primera petición tras
 ## 11. Probar en local sin Cloudflare ni Neon
 
 El compose del servidor necesita el túnel y Neon. Para probar el backend en tu PC sigue valiendo `docker-compose.yml`, que usa la BD local de pruebas (ver [ANALISIS_UNIFICACION.md §10.8](ANALISIS_UNIFICACION.md#108-cómo-repetir-las-pruebas)). El backend queda en `http://127.0.0.1:8080/c1/...`.
+
+## 12. Portainer (en vez de `docker compose` por consola)
+
+Usa `docker-compose.portainer.yml`, no `docker-compose.servidor.yml`: el segundo monta `deploy/Caddyfile` desde el disco y Portainer no tiene esos archivos. En el de Portainer, Caddy lleva su configuración dentro de la imagen (`deploy/Dockerfile.caddy`).
+
+**Contenedores: 3.**
+
+| Contenedor | Qué hace | RAM (límite / real aprox.) |
+|---|---|---|
+| `fastcash-backend` | Backend de C1 y C2 (Java) | 512 MB / ~350 MB |
+| `fastcash-caddy` | Publica solo `/c1` y `/c2`, el resto 404 | 128 MB / ~20 MB |
+| `fastcash-cloudflared` | Túnel hacia Cloudflare | 128 MB / ~30 MB |
+
+No hay base de datos (es Neon) ni puertos publicados. El lector IA **no** va en este stack: necesita el repo `FastCash-ia` y hoy ningún frontend lo usa.
+
+**Pasos:**
+1. Portainer → **Stacks → Add stack** → nombre `fastcash` → método **Repository**.
+2. Repository URL: `https://github.com/ansufati2211/fastcash-backend`. Reference: `refs/heads/unificacion-backend`. Compose path: `docker-compose.portainer.yml`. (El repo es público: no hace falta autenticación.)
+3. **Environment variables** → *Add environment variable* (o *Load variables from .env file*):
+
+   | Variable | Valor |
+   |---|---|
+   | `TUNNEL_TOKEN` | token del túnel de Cloudflare |
+   | `DATABASE_URL` | `jdbc:postgresql://ep-xxxx.us-east-1.aws.neon.tech/neondb` (sin `-pooler`) |
+   | `DATABASE_USER` | usuario de Neon |
+   | `DATABASE_PASSWORD` | clave de Neon |
+   | `FASTCASH_API_TOKEN` | el mismo token de Railway |
+   | `FASTCASH_CORS_ORIGENES` | `https://jesus9rojas.github.io` (minúsculas) |
+
+4. **Deploy the stack.** La primera vez compila el backend: tarda de 3 a 6 minutos.
+5. Revisar en **Containers** que `fastcash-backend` salga `healthy` y que los logs de `fastcash-cloudflared` digan `Registered tunnel connection`.
+
+**Actualizar:** en el stack, **Pull and redeploy** (activar *Re-pull image and redeploy* no hace falta: la imagen se construye desde el repo). Mientras reinicia, atiende el respaldo de Render.
+
+**Las claves quedan guardadas en Portainer** (visibles para quien administre el panel). No las pongas en el repo.

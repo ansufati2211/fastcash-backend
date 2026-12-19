@@ -1,0 +1,74 @@
+# =====================================================================
+#  STACK PARA PORTAINER: Cloudflare Tunnel + Caddy (HTTP interno) + backend.
+#  La BD es Neon (nube), la misma que usa el respaldo en Render.
+#  Guia: docs/NEON_CLOUDFLARE.md (seccion "Portainer")
+#
+#  Portainer > Stacks > Add stack > Repository:
+#     URL del repo:        https://github.com/ansufati2211/fastcash-backend
+#     Reference:           refs/heads/unificacion-backend
+#     Compose path:        docker-compose.portainer.yml
+#     Environment variables: ver .env.servidor.example (el panel las inyecta aqui)
+#
+#  Se levantan 3 contenedores: backend, caddy y cloudflared. Ningun puerto
+#  publicado: solo cloudflared llega a Caddy, por la red interna.
+#  A diferencia de docker-compose.servidor.yml, no monta archivos del repo
+#  (Caddy lleva su configuracion dentro de la imagen) y no incluye el lector IA.
+# =====================================================================
+services:
+  backend:
+    build: .
+    image: fastcash-backend:portainer
+    container_name: fastcash-backend
+    restart: unless-stopped
+    environment:
+      # Neon, conexion DIRECTA (sin "-pooler"; con el pooler la app no arranca).
+      DATABASE_URL: ${DATABASE_URL:?Falta DATABASE_URL}
+      DATABASE_USER: ${DATABASE_USER:?Falta DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Falta DATABASE_PASSWORD}
+      DATABASE_SSLMODE: ${DATABASE_SSLMODE:-verify-full}
+      DATABASE_SSLFACTORY: ${DATABASE_SSLFACTORY:-org.postgresql.ssl.DefaultJavaSSLFactory}
+      # Sin conexiones ociosas: Neon puede suspenderse cuando no hay uso.
+      DATABASE_MIN_IDLE: ${DATABASE_MIN_IDLE:-0}
+      C1_DB_SCHEMA: public
+      C2_DB_SCHEMA: cliente2
+      FASTCASH_API_TOKEN: ${FASTCASH_API_TOKEN:?Falta FASTCASH_API_TOKEN}
+      FASTCASH_CORS_ORIGENES: ${FASTCASH_CORS_ORIGENES:?Falta FASTCASH_CORS_ORIGENES}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms96m -Xmx320m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}
+    networks: [interna]
+    healthcheck:
+      # /actuator/health es solo liveness (no consulta Neon) y pide el token.
+      test: ["CMD-SHELL", "curl -fsS -H \"Authorization: Bearer $$FASTCASH_API_TOKEN\" http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 6
+    mem_limit: 512m
+
+  caddy:
+    build:
+      context: ./deploy
+      dockerfile: Dockerfile.caddy
+    image: fastcash-caddy:portainer
+    container_name: fastcash-caddy
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [interna]
+    mem_limit: 128m
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: fastcash-cloudflared
+    restart: unless-stopped
+    depends_on: [caddy]
+    # En Cloudflare, el Public Hostname del tunel apunta a: HTTP  caddy:80
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Falta TUNNEL_TOKEN}
+    networks: [interna]
+    mem_limit: 128m
+
+networks:
+  interna:
+    name: fastcash-red
