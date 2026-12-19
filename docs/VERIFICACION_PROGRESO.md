@@ -1,6 +1,6 @@
 # Progreso: preparación para servidor propio
 
-Registro para retomar si la sesión se corta. Todo en local: sin push, sin Railway y sin BD de producción.
+Registro para retomar si la sesión se corta. Sin Railway ni BD de producción. Los bloques 1 a 3 se hicieron en local; las subidas del 2026-12-19 están en la última sección.
 Ramas: `unificacion-backend` (backend), `preparar-servidor` (frontend e IA). `fastcash-backendC2` solo se lee.
 
 ## Bloque 1: backend listo para servidor
@@ -59,3 +59,77 @@ Pendiente de una persona (esta noche):
 3. Secretos en `.env.servidor`: el mismo `FASTCASH_API_TOKEN` de Railway, una `DB_PASSWORD` nueva, `GOOGLE_API_KEY` e `IA_API_KEY`, y la `DATABASE_PUBLIC_URL` de Railway para la migración.
 4. Ruta de GitHub Pages de C1 (`VITE_BASE` de `.env.c1`) y nombre de su PWA.
 5. Ventana sin ventas acordada con los dos clientes.
+
+## Sesión 2026-12-19: subida de ramas y datos finales
+
+### Paso 1: ¿el push dispara algún despliegue? (solo lectura)
+
+Resultado: **no se encontró nada que se dispare** al subir `unificacion-backend` ni `preparar-servidor`.
+
+| Comprobación | Evidencia |
+|---|---|
+| Workflows de GitHub Actions | Ninguna rama (local ni remota) de los 3 repos versiona `.github/` (`git ls-tree -r`). Las carpetas `.github/java-upgrade` y `.github/modernize` del disco son del IDE y están ignoradas (`.github/java-upgrade/.gitignore:2`, `.github/modernize/.runtime/agent-hooks/.gitignore:1`). API: `fastcash-backend` 0 workflows y 0 ejecuciones |
+| `vercel.json`, `railway.json/toml`, `nixpacks.toml`, `Procfile`, `netlify.toml`, `.husky` | No existen en ninguna rama de ningún repo |
+| Railway (`fastcash-backend`) | Integración de GitHub: 26 deployments, todos de `railway-app[bot]` en el entorno `accomplished-enchantment / production`, y los 26 commits son ancestros de `origin/main` (el último, `dec4191`, es `main`). Railway despliega `main`; la rama nueva no existe en el remoto |
+| GitHub Pages (`fastcashC2-react`) | `package.json:16-17`: `predeploy`/`deploy` (`gh-pages -d dist`) solo corren a mano. El único workflow es el dinámico `pages-build-deployment`; sus 7 ejecuciones son de la rama `gh-pages`, y el entorno `github-pages` solo admite la rama `gh-pages` (política de rama). Sin deployments de Vercel |
+| `FastCash-ia` | Repo **privado**: la API anónima da 404, así que no se pudo ver si tiene integraciones de panel. En archivos: ninguna configuración de despliegue en ninguna rama; `main` no tiene ni `Dockerfile` |
+| Hooks y config de git | Sin hooks activos (solo `.sample`), sin `core.hooksPath`, `push.followTags`, `mirror` ni `pushurl`, local ni global |
+| Secretos en lo que se sube | Solo `.env*.example`. El token fijo que aparece en docs y referencias de contrato ya es público en `main` (`ApiTokenFilter.java:35`, `AuthService.java:53`) |
+
+### Paso 2: push (hecho, con OK del responsable)
+
+`git push --no-tags -u origin refs/heads/<rama>:refs/heads/<rama>`, sin `--force` ni tags. Las tres salieron como `[new branch]`, rc 0:
+
+| Repo | Rama | Commit remoto |
+|---|---|---|
+| `fastcash-backend` | `unificacion-backend` | `7cb73c5` |
+| `fastcashC2-react` | `preparar-servidor` | `7ff8111` |
+| `FastCash-ia` | `preparar-servidor` | `c082b95` |
+
+`main` no cambió en ninguno (`dec4191`, `96dba95`, `ce614ab`). Comprobado 45 s después: el último deployment de Railway sigue siendo `dec4191` (2026-10-10), el backend tiene 0 ejecuciones de Actions, Pages de C2 sigue con 7 (todas de `gh-pages`) y las ramas nuevas tienen 0 checks y 0 statuses. `FastCash-ia` es privado y no se pudo consultar por la API.
+
+### Paso 3: datos de C1 (investigación, solo lectura)
+
+| Dato | Valor | Evidencia |
+|---|---|---|
+| Repo del frontend de C1 | `Jesus9Rojas/fastcashC1-react` | `package.json:2` `homepage` y `.env:5` `VITE_API_URL=https://fastcash-backend-production.up.railway.app/api` |
+| Publicación | GitHub Pages desde la rama `gh-pages` (`gh-pages -d dist`, `package.json:12-13`) | 7 deployments `github-pages` de `gh-pages`; política de rama del entorno = `gh-pages`. Último deploy: `082ecb9`, 2026-08-30 |
+| `VITE_BASE` | `/fastcashC1-react/` | `vite.config.js:7`; publicado: `start_url` y `scope` = `/fastcashC1-react/` |
+| Nombre PWA | `Rojas Super - Sistema POS` / `Rojas Super` | `https://jesus9rojas.github.io/fastcashC1-react/manifest.webmanifest` (el mismo nombre que C2) |
+| URL de Railway de C1 (para la vuelta atrás) | `https://fastcash-backend-production.up.railway.app/api` | En el JS publicado hoy en el Pages de C1 |
+| Descartados | `ansufati2211/fastcash-frontend` (JS sin React, Vercel; su origen no está en el CORS de C1) y `fastcash-frontendC2/C3` | `SecurityConfig.java:40-49` en `main` |
+
+**Aviso:** `fastcashC1-react` **no tiene el mismo código** que `fastcashC2-react`: cambian `App.jsx`, `Header`, `Sidebar`, `Layout`, las páginas, los logos y `public/logo-*.png`. Publicar `dist-c1` (código de `fastcashC2-react`) en el Pages de C1 cambiaría el aspecto de C1. Además, `main` de C1 tiene un commit sin publicar (`99b3bcf`, 2026-10-09, estilos y “escaneo con IA”). Lo decide el responsable antes de la fase E.
+
+**Decisión del responsable:** C1 **no** usa `fastcashC2-react`. Se compila desde su propio repo.
+
+### Paso 3: frontends (hecho, commits locales)
+
+| Repo | Commit | Qué |
+|---|---|---|
+| `fastcashC1-react` (clonado en `./fastcashC1-react`) | `217c9d1` en `preparar-servidor`, **solo local** | Rama creada desde `1594e9d`, no desde `main`. Añade `.env.c1.example` (`VITE_API_URL=https://<dominio>/c1/api`), el script `build:c1` (`--mode c1 --outDir dist-c1`) y `.env.c1`/`dist-c1` en `.gitignore`. No toca estilos ni páginas |
+| `fastcashC2-react` | `58d308d` en `preparar-servidor`, **local** (el remoto sigue en `7ff8111`) | Quita `.env.c1.example` y los scripts `build:c1`/`preview:c1`. Corrige los comentarios de `vite.config.js` y `CierreCaja.jsx`. Lint: 0 problemas |
+
+Comprobaciones:
+- **Commit publicado:** se compiló `1594e9d` sin cambios y salen los **33 archivos de `gh-pages` (`082ecb9`) idénticos byte a byte**. `gh-pages` solo tiene de más `.env` y `.gitignore`. La hora también cuadra: commit a las 22:28, deploy a las 22:32.
+- **Build C1** (dominio de prueba `servidor.prueba`): una sola URL de API, `https://servidor.prueba/c1/api`, y ninguna de Railway. `index.html` y el manifiesto siguen en `/fastcashC1-react/`; el nombre PWA sigue siendo `Rojas Super - Sistema POS`, sin `id` nuevo. Tras normalizar los hashes de los nombres y la URL, los 33 archivos son iguales a los publicados.
+- **Build C2:** una sola URL, `https://servidor.prueba/c2/api`, y base `/fastcashC2-react/`.
+- **Arreglo del cierre de caja en C1: pendiente.** El parche `2a93705` de C2 no se aplica: se rechaza el fragmento 1, y el `CierreCaja.jsx` de C1 difiere en unas 1089 líneas. C1 sigue enviando `saldoEsperado` (0 si el backend no lo da) como saldo real (`CierreCaja.jsx:47,200`). Tampoco lleva el arreglo de anular (`HistorialVentas.jsx:120` no mira `status`).
+- **pnpm 11** se para con `ERR_PNPM_IGNORED_BUILDS` (`core-js`). Se compiló con `node node_modules/vite/bin/vite.js build ...`, sin aprobar scripts. Anotado en el checklist (D.2).
+- **Ya estaba antes:** `fastcashC2-react/index.html:5-6` apunta el favicon y el icono de Apple a `/fastcashC1-react/public/logo-*.png` (la ruta de C1). Viene así de `main` y no se tocó.
+- Se borraron los `.env.c1`/`.env.c2`, los `dist*` de prueba y un `pnpm-workspace.yaml` que había generado pnpm.
+
+### Paso 4: plantilla de secretos y checklist (hecho)
+
+- `entrega-servidor/.env.servidor.plantilla`, **fuera de los repos**, junto a ellos: cada variable con qué es y de dónde sale, sin valores. `FASTCASH_API_TOKEN`: primero mirar las Variables del servicio de C1 en Railway; si no está (lo esperado, porque `main` no lee esa variable), es el texto fijo de `ApiTokenFilter.java:35` en `main`.
+- `CHECKLIST_NOCHE.md`: 0.1 hecho, 0.1b (repo de C1), URL de Railway de C1 en 0.2, fases D y E por repo, `npx gh-pages -d dist-cN` en vez de `pnpm run deploy`, la nota de lo pendiente en C1, R.1 con `pnpm run deploy`, y el apartado final **Antes de apagar Railway** (AR.1-AR.6, plan de vuelta atrás y cambiar la clave de la BD de Railway).
+- `DESPLIEGUE.md` §1 y §8: C1 con su propio repo.
+
+### Pendiente a mano (al cierre del 2026-12-19)
+
+1. Decidir si se suben `fastcashC1-react` `preparar-servidor` (`217c9d1`, todavía no existe en el remoto) y el commit nuevo de `fastcashC2-react` (`58d308d`).
+2. Decidir si se lleva a C1 el arreglo del cierre (saldo contado) y el de anular. Hay que hacerlo a mano sobre su `CierreCaja.jsx` y su `HistorialVentas.jsx`.
+3. Dominio y DNS; puertos 80 y 443.
+4. Rellenar `.env.servidor` siguiendo `entrega-servidor/.env.servidor.plantilla`.
+5. Ventana sin ventas con los dos clientes.
+6. Después de migrar: cambiar la clave de la BD de Railway (final de CHECKLIST_NOCHE.md).

@@ -10,11 +10,12 @@ Convenciones:
 
 ## Fase 0: antes de empezar (de día)
 
-- [ ] **0.1 Ramas subidas.** Alguien con permiso hace push de `unificacion-backend` (fastcash-backend) y de `preparar-servidor` (FastCash-ia y fastcashC2-react).
+- [x] **0.1 Ramas subidas** (2026-12-19): `unificacion-backend` (fastcash-backend) y `preparar-servidor` (FastCash-ia y fastcashC2-react). Subirlas no disparó ningún despliegue (ver VERIFICACION_PROGRESO.md, pasos 1 y 2).
   `$ git ls-remote --heads https://github.com/ansufati2211/fastcash-backend.git unificacion-backend`
   **Esperado:** una línea con un hash y `refs/heads/unificacion-backend`.
-- [ ] **0.2 Anotar las URL actuales de Railway** de cada frontend, para volver atrás. En cada repo o despliegue del frontend, el valor de `VITE_API_URL` de su `.env`.
-  **Esperado:** dos URL anotadas en lugar seguro: C1 = `https://....up.railway.app/api` y C2 = `https://fastcash-backendc2-production.up.railway.app/api`.
+- [ ] **0.1b Frontend de C1.** C1 tiene **su propio repo**, `Jesus9Rojas/fastcashC1-react`. Su rama `preparar-servidor` (sale de `1594e9d`, el commit publicado hoy, no de `main`) está **solo en local** hasta que el responsable diga de subirla. Para la fase D hace falta subirla o trabajar desde esa copia local. **No** se usa `fastcashC2-react` para C1.
+- [ ] **0.2 Anotar las URL actuales de Railway** de cada frontend, para volver atrás. Son el `VITE_API_URL` del `.env` versionado de cada repo.
+  **Esperado:** C1 = `https://fastcash-backend-production.up.railway.app/api` (`fastcashC1-react/.env`) y C2 = `https://fastcash-backendc2-production.up.railway.app/api` (`fastcashC2-react/.env`).
 - [ ] **0.3 Conseguir los secretos** (no escribirlos en chats ni en el repo): el token actual del backend (`FASTCASH_API_TOKEN`), la `DATABASE_PUBLIC_URL` de la BD en Railway y, si se instala la IA, la `GOOGLE_API_KEY`.
   **Esperado:** los tres valores a mano, en un gestor de contraseñas.
 - [ ] **0.4 DNS.** Crear el registro A de `<DOMINIO>` con la IP del servidor.
@@ -90,23 +91,28 @@ Convenciones:
 
 ## Fase D: frontends (en el equipo de desarrollo, no en el servidor)
 
+Cada cliente se compila **desde su propio repo**: C1 desde `fastcashC1-react` y C2 desde `fastcashC2-react`, los dos en la rama `preparar-servidor`.
+
 - [ ] **D.1 Preparar los entornos.**
-  `> cd fastcashC2-react; git checkout preparar-servidor; copy .env.c1.example .env.c1; copy .env.c2.example .env.c2`
-  Editar `VITE_API_URL=https://<DOMINIO>/c1/api` en `.env.c1` y `https://<DOMINIO>/c2/api` en `.env.c2`, y `VITE_BASE` con la ruta de GitHub Pages de cada uno.
+  `> cd fastcashC1-react; git checkout preparar-servidor; copy .env.c1.example .env.c1`
+  `> cd ..\fastcashC2-react; git checkout preparar-servidor; copy .env.c2.example .env.c2`
+  Editar `VITE_API_URL=https://<DOMINIO>/c1/api` en `.env.c1` y `https://<DOMINIO>/c2/api` en `.env.c2`. La base no se toca: C1 la tiene fija en `/fastcashC1-react/` (`vite.config.js`) y C2 en `/fastcashC2-react/` (`.env.c2`).
   **Esperado:** los dos archivos con el dominio real.
 - [ ] **D.2 Compilar.**
-  `> pnpm install; pnpm run build:c1; pnpm run build:c2`
-  **Esperado:** `dist-c1/` y `dist-c2/`, cada uno con su `manifest.webmanifest`.
-  `> findstr /s /m "<DOMINIO>/c1/api" dist-c1\assets\*.js` debe encontrar un archivo, y lo mismo con `c2` en `dist-c2`.
+  `> cd fastcashC1-react; pnpm install; pnpm run build:c1` y `> cd ..\fastcashC2-react; pnpm install; pnpm run build:c2`
+  Si pnpm se para con `ERR_PNPM_IGNORED_BUILDS` (`core-js`), compilar directamente: `node node_modules/vite/bin/vite.js build --mode c1 --outDir dist-c1` (en C2: `--mode c2`).
+  **Esperado:** `fastcashC1-react\dist-c1\` y `fastcashC2-react\dist-c2\`, cada uno con su `manifest.webmanifest`.
+  `> findstr /s /m "<DOMINIO>/c1/api" dist-c1\assets\*.js` debe encontrar un archivo, y lo mismo con `c2` en `dist-c2`. `findstr /s /m "railway.app" dist-c1\assets\*.js` no debe encontrar nada.
 
 ## Fase E: cambiar los clientes, de uno en uno
 
-- [ ] **E.1 Publicar C1** (`dist-c1`) en su GitHub Pages, de la misma forma que hoy (`gh-pages -d dist-c1` desde el repo de C1).
-  **Esperado:** al abrir la web de C1 y entrar, la pestaña Red de DevTools muestra llamadas a `https://<DOMINIO>/c1/api/...`.
-- [ ] **E.2 Prueba real en C1:** entrar, abrir caja, venta pequeña, anularla (y comprobar que la segunda anulación muestra un **error**), revisar el historial.
+- [ ] **E.1 Publicar C1** desde `fastcashC1-react`: `> npx gh-pages -d dist-c1`. **No usar `pnpm run deploy`**: su `predeploy` recompila con el `.env` de Railway y publica `dist/`.
+  **Esperado:** en `https://jesus9rojas.github.io/fastcashC1-react/`, al entrar, la pestaña Red de DevTools muestra llamadas a `https://<DOMINIO>/c1/api/...`.
+- [ ] **E.2 Prueba real en C1:** entrar, abrir caja, venta pequeña, anularla, revisar el historial y cerrar caja.
   **Esperado:** todo responde. En el servidor, `docker logs --since 10m fastcash-backend | grep -c ERROR` da `0`.
-- [ ] **E.3 Publicar C2** (`dist-c2`) y repetir la prueba de E.2 en C2.
-  **Esperado:** lo mismo, con llamadas a `/c2/api/...`.
+  **Pendiente en C1:** el frontend de C1 **no lleva** los arreglos de `fastcashC2-react` (no se aplicaban limpios: su código es distinto). El cierre de caja **no pide el saldo contado**: envía como saldo real el `saldoEsperado`, que vale 0 si el backend no lo informa (`fastcashC1-react/src/pages/CierreCaja.jsx:47` y `:200`). La segunda anulación se muestra como éxito, porque no mira `status` (`HistorialVentas.jsx:120`). Es igual que hoy con Railway, no un fallo nuevo del servidor.
+- [ ] **E.3 Publicar C2** desde `fastcashC2-react`: `> npx gh-pages -d dist-c2` (tampoco `pnpm run deploy`) y repetir la prueba de E.2 en C2.
+  **Esperado:** lo mismo, con llamadas a `/c2/api/...`, y la segunda anulación de C2 muestra un **error**.
 - [ ] **E.4 Avisar a los clientes** de que pueden vender. Hora: ____:____
 
 ## Fase F: después
@@ -121,9 +127,36 @@ Convenciones:
 
 ## Vuelta atrás (si algo falla)
 
-- [ ] **R.1** Volver a publicar en cada GitHub Pages el frontend con la URL de Railway anotada en 0.2 (recompilar con ese `VITE_API_URL`).
+- [ ] **R.1** Volver a publicar en cada GitHub Pages el frontend que apunta a Railway: en cada repo, `pnpm run deploy`, que compila con el `.env` versionado (URL de 0.2) y publica `dist/`. En C1, la rama `preparar-servidor` sale del commit publicado hoy, así que ese build es idéntico al de hoy (comprobado: los 33 archivos iguales byte a byte).
   **Esperado:** la pestaña Red muestra llamadas a `*.up.railway.app`.
 - [ ] **R.2** Si ya hubo ventas en el servidor nuevo, **anotarlas** (historial de ventas de cada cliente) para pasarlas a Railway a mano. No están en Railway.
 - [ ] **R.3** Dejar el servidor parado sin borrar datos.
   `$ docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia stop`
   **Esperado:** contenedores en `Exited`. El volumen `fastcash-pgdata` se conserva: `docker volume ls | grep fastcash`.
+
+## Antes de apagar Railway
+
+Railway sigue encendido hasta que un responsable lo decida, tras varios días con el servidor nuevo sin problemas (F.3). Antes de apagarlo:
+
+- [ ] **AR.1 Liveness de los dos clientes.**
+  `$ curl -s -H "$H" https://$DOMINIO/c1/actuator/health; echo; curl -s -H "$H" https://$DOMINIO/c2/actuator/health; echo`
+  **Esperado:** `{"status":"UP"}` dos veces.
+- [ ] **AR.2 BD de cada cliente.**
+  `$ curl -s -o /dev/null -w '%{http_code}\n' -H "$H" https://$DOMINIO/c1/actuator/clientes`
+  **Esperado:** `200`, y en el cuerpo `c1` y `c2` en `UP` (`public` y `cliente2`).
+- [ ] **AR.3 Login en cada cliente** desde su web publicada (C1 en `/fastcashC1-react/`, C2 en `/fastcashC2-react/`), con la pestaña Red mostrando `https://<DOMINIO>/c1/api` o `/c2/api`, y **ninguna** llamada a `*.up.railway.app`.
+- [ ] **AR.4 Venta de prueba anulada en cada cliente:** una venta pequeña y anularla en el momento. Anotar el número de venta en el registro de la instalación.
+  **Esperado:** la venta aparece como ANULADO en el historial; `docker logs --since 10m fastcash-backend | grep -c ERROR` da `0`.
+- [ ] **AR.5 Respaldo reciente fuera del servidor:** el `.dump` del día (F.2) copiado a otro equipo.
+- [ ] **AR.6 Railway sin tráfico:** en el panel de Railway, los dos backends sin peticiones de los frontends en los últimos días.
+
+### Plan de vuelta atrás
+
+1. **Mientras Railway siga encendido:** hacer R.1 a R.3. Las ventas hechas en el servidor nuevo no están en Railway: anotarlas antes (R.2) para pasarlas a mano.
+2. **Después de apagar Railway** ya no hay vuelta atrás a Railway. El plan es el servidor y sus respaldos: restaurar el último `.dump` (`docker exec -i fastcash-db pg_restore ...`, ver DESPLIEGUE.md §6 y §10) en el mismo servidor o en otro levantado con el mismo `docker-compose.servidor.yml`. Por eso hace falta AR.5.
+3. **Apagar sin borrar:** pausar los servicios de Railway en vez de eliminarlos, y conservar la BD de Railway (o un volcado) unas semanas más.
+
+### Después de migrar
+
+- [ ] **Cambiar la contraseña de la BD de Railway** después de migrar. Su `DATABASE_PUBLIC_URL` se usó en el servidor durante la migración (C.2). Si Railway sigue encendido y se cambia la clave, actualizar también las variables de los backends de Railway, o dejarán de conectar.
+- [ ] Guardar en el gestor de contraseñas los valores de `.env.servidor`. La plantilla con la descripción y el origen de cada variable está fuera de los repos, en `entrega-servidor/.env.servidor.plantilla`.

@@ -32,10 +32,11 @@ Los repositorios:
 |---|---|---|
 | `fastcash-backend` | `unificacion-backend` | Backend unificado, `docker-compose.servidor.yml`, `deploy/Caddyfile`, `scripts/migrar-bd.*` y esta guía |
 | `FastCash-ia` | `preparar-servidor` | Lector IA y su `Dockerfile` |
-| `fastcashC2-react` | `preparar-servidor` | Frontend (el mismo código para C1 y C2) |
+| `fastcashC1-react` | `preparar-servidor` | Frontend de C1. La rama sale del commit publicado hoy (`1594e9d`) y solo cambia la URL de la API. **Solo en local** hasta que el responsable la suba |
+| `fastcashC2-react` | `preparar-servidor` | Frontend de C2 |
 | `fastcash-backendC2` | — | Backend antiguo de C2. **No se usa ni se toca** |
 
-> Las ramas se prepararon en local y **no están subidas**. Antes de instalar, alguien con permiso tiene que hacer `git push` de las tres ramas, o copiar las carpetas al servidor.
+> `unificacion-backend` y las dos `preparar-servidor` de `FastCash-ia` y `fastcashC2-react` están subidas desde el 2026-12-19. La de `fastcashC1-react` sigue en local.
 
 ## 2. Requisitos
 
@@ -265,21 +266,23 @@ Después, una prueba real desde cada frontend (punto 8): entrar, abrir caja, hac
 
 ## 8. Cambio de URL en cada frontend
 
-Los dos clientes usan el mismo código (`fastcashC2-react`, rama `preparar-servidor`). Cada uno se compila con su archivo de entorno:
+Cada cliente tiene **su propio repo**, con su código y su estilo. Los dos están en la rama `preparar-servidor`:
 
-| Cliente | Archivo (copiar desde el `.example`) | `VITE_API_URL` |
-|---|---|---|
-| C1 | `.env.c1` | `https://<DOMINIO>/c1/api` |
-| C2 | `.env.c2` | `https://<DOMINIO>/c2/api` |
+| Cliente | Repo | Archivo (copiar desde el `.example`) | `VITE_API_URL` | Se publica en |
+|---|---|---|---|---|
+| C1 | `Jesus9Rojas/fastcashC1-react` | `.env.c1` | `https://<DOMINIO>/c1/api` | `https://jesus9rojas.github.io/fastcashC1-react/` |
+| C2 | `Jesus9Rojas/fastcashC2-react` | `.env.c2` | `https://<DOMINIO>/c2/api` | `https://jesus9rojas.github.io/fastcashC2-react/` |
 
 ```bash
-cd fastcashC2-react
-cp .env.c1.example .env.c1   # rellenar VITE_API_URL y VITE_BASE
-cp .env.c2.example .env.c2
-pnpm install
-pnpm run build:c1            # genera dist-c1/
-pnpm run build:c2            # genera dist-c2/
+cd fastcashC1-react && cp .env.c1.example .env.c1   # rellenar VITE_API_URL
+pnpm install && pnpm run build:c1                   # genera dist-c1/
+npx gh-pages -d dist-c1                             # publicar (no "pnpm run deploy")
+cd ../fastcashC2-react && cp .env.c2.example .env.c2
+pnpm install && pnpm run build:c2                   # genera dist-c2/
+npx gh-pages -d dist-c2
 ```
+
+`pnpm run deploy` **no** sirve aquí: su `predeploy` recompila con el `.env` de Railway. Por eso mismo es el comando de la vuelta atrás. El frontend de C1 no lleva los arreglos de `fastcashC2-react` (estado `ERROR` al anular y saldo contado al cerrar), porque no se aplicaban limpios a su código: se comporta como hoy.
 
 Cada `dist-*` se publica en el GitHub Pages de su cliente, igual que hoy. Hacerlo **de uno en uno**: primero un cliente, probarlo y después el otro. El `.env` de producción actual no se toca.
 
