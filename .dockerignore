@@ -1,0 +1,15 @@
+# Solo pom.xml, mvnw, .mvn y src entran en la imagen. Nada de secretos ni artefactos locales.
+.git
+.github
+.vscode
+.idea
+target
+tests
+docs
+scripts
+deploy
+.env
+.env.*
+*.dump
+*.sql
+*.log

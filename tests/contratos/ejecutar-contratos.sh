@@ -11,6 +11,9 @@
 #               (y repite cada recorrido para comprobar que es determinista)
 #    comparar   compila la app unificada, la compara con las referencias
 #               por /c1, /c2 y sin prefijo, y ejecuta la prueba de aislamiento
+#    contenedor igual que comparar, pero contra la app YA levantada en Docker
+#               (docker compose --env-file .env.local up -d --wait), en
+#               CONTENEDOR_URL (por defecto http://127.0.0.1:8080)
 #
 #  Nunca usa Railway ni BD de produccion: aborta si una URL no es local.
 #  El repo de C2 solo se LEE (git archive del tag), nunca se modifica.
@@ -24,12 +27,13 @@ ENV_FILE="${ENV_FILE:-.env.local}"
 [ -f "$ENV_FILE" ] || { echo "Falta $ENV_FILE: copia .env.example a .env.local con valores LOCALES."; exit 1; }
 set -a; . "./$ENV_FILE"; set +a
 
-: "${LOCAL_DB_PORT:=55432}"
+: "${LOCAL_DB_PORT:=54329}"
 BD_URL="jdbc:postgresql://127.0.0.1:${LOCAL_DB_PORT}/${LOCAL_DB_NAME}"
 C2_REPO="${C2_REPO:-$RAIZ/../fastcash-backendC2}"
 TAG_C1="v1-cliente1-antes-unificar"
 TAG_C2="v1-cliente2-antes-unificar"
 PUERTO_UNIFICADA=8090
+BASE_HTTP="http://127.0.0.1:$PUERTO_UNIFICADA"
 COMPOSE=(docker compose -f docker-compose.local.yml --env-file "$ENV_FILE")
 JAR="fastcash-0.0.1-SNAPSHOT.jar"
 
@@ -45,7 +49,7 @@ solo_local() {
     esac
   done
 }
-solo_local "$BD_URL" "${DATABASE_URL:-}" "${C1_DATABASE_URL:-}" "${C2_DATABASE_URL:-}"
+solo_local "$BD_URL" "${DATABASE_URL:-}" "${C1_DATABASE_URL:-}" "${C2_DATABASE_URL:-}" "${CONTENEDOR_URL:-}"
 
 generar_ssl() {
   [ -f tests/db/ssl/server.crt ] && [ -f tests/db/ssl/server.key ] && return 0
@@ -130,7 +134,7 @@ grabar() {
 # http <ruta> -> imprime "CODIGO CUERPO" de un GET con el token
 http() {
   local cuerpo
-  cuerpo=$(curl -s -m 40 -w ' %{http_code}' -H "Authorization: Bearer ${FASTCASH_API_TOKEN}" "http://127.0.0.1:$PUERTO_UNIFICADA$1")
+  cuerpo=$(curl -s -m 40 -w ' %{http_code}' -H "Authorization: Bearer ${FASTCASH_API_TOKEN}" "$BASE_HTTP$1")
   echo "${cuerpo##* } ${cuerpo% *}"
 }
 
@@ -174,10 +178,24 @@ comparar() {
   echo "Logs de la app unificada: target/unificada-*.log"
 }
 
+contenedor() {
+  BASE_HTTP="${CONTENEDOR_URL:-http://127.0.0.1:8080}"
+  local b="$BASE_HTTP"
+  echo "== APP UNIFICADA EN CONTENEDOR ($b)"
+  docker inspect -f '  imagen {{.Config.Image}}, estado {{.State.Health.Status}}, memoria limite {{.HostConfig.Memory}} bytes' fastcash-backend 2>/dev/null || true
+  esperar "liveness" /actuator/health 200 '"status":"UP"'
+  esperar "salud de ambos esquemas" /actuator/clientes 200 '"c1":{"status":"UP","esquema":"public"' '"c2":{"status":"UP","esquema":"cliente2"'
+  probar ContratoHttpTest -Dcontrato.modo=comparar \
+    -Dcontrato.objetivos="contenedor-c1=c1@$b/c1;contenedor-c2=c2@$b/c2;contenedor-sin-prefijo=c1@$b"
+  probar AislamientoClientesTest -Daislamiento.baseUrl="$b"
+  echo "== Contenedor: todas las pruebas pasaron"
+}
+
 case "${1:-}" in
   bd-arriba) bd_arriba ;;
   bd-abajo)  bd_abajo ;;
   grabar)    grabar ;;
   comparar)  comparar ;;
-  *) echo "Uso: $0 {bd-arriba|bd-abajo|grabar|comparar}"; exit 2 ;;
+  contenedor) contenedor ;;
+  *) echo "Uso: $0 {bd-arriba|bd-abajo|grabar|comparar|contenedor}"; exit 2 ;;
 esac

@@ -1,6 +1,9 @@
 # =====================================================================
 #  Entorno LOCAL completo: BD de pruebas + backend unificado en Docker.
-#  Uso:  docker compose --env-file .env.local up --build
+#  Uso:  docker compose --env-file .env.local up -d --wait
+#        (construye la imagen si no existe; en una red que inspecciona HTTPS,
+#         construirla antes con: docker build --secret id=ca_extra,src=<ca.pem> -t fastcash-backend:local .)
+#  Para el SERVIDOR usar docker-compose.servidor.yml (ver docs/DESPLIEGUE.md).
 #  NUNCA apuntar a produccion. Sin credenciales escritas aqui: todo sale de
 #  .env.local (ver .env.example). Sin ddl-auto=update: el esquema no se toca.
 # =====================================================================
@@ -11,16 +14,27 @@ include:
 services:
   backend:
     build: .
+    image: fastcash-backend:local
     container_name: fastcash-backend
+    mem_limit: 512m
     restart: unless-stopped
     depends_on:
       db-local:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
+    # /actuator/health es solo liveness (no consulta la BD); pide el token como el resto de rutas.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -H \"Authorization: Bearer $$FASTCASH_API_TOKEN\" http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
     environment:
       # Ambos clientes en la misma BD local, cada uno en su esquema (public / cliente2).
       DATABASE_URL: jdbc:postgresql://db-local:5432/${LOCAL_DB_NAME:?Falta LOCAL_DB_NAME en .env.local}
       DATABASE_USER: ${LOCAL_DB_USER:?Falta LOCAL_DB_USER en .env.local}
       DATABASE_PASSWORD: ${LOCAL_DB_PASSWORD:?Falta LOCAL_DB_PASSWORD en .env.local}
       FASTCASH_API_TOKEN: ${FASTCASH_API_TOKEN:?Falta FASTCASH_API_TOKEN en .env.local}
+      # Igual que en el Dockerfile (unos 320 MB de heap); se puede sobrescribir en .env.local
+      JAVA_OPTS: ${JAVA_OPTS:--Xms96m -Xmx320m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}

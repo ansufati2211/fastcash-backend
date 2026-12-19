@@ -22,7 +22,7 @@ services:
       TZ: America/Lima
       PGTZ: America/Lima
     ports:
-      - "127.0.0.1:${LOCAL_DB_PORT:-55432}:5432"
+      - "127.0.0.1:${LOCAL_DB_PORT:-54329}:5432"
     volumes:
       # Carga el esquema real (public = C1, cliente2 = C2). Para una BD sin nada,
       # apuntar LOCAL_DB_INITDB a una carpeta vacia.
