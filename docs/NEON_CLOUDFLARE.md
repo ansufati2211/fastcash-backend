@@ -185,33 +185,46 @@ El compose del servidor necesita el túnel y Neon. Para probar el backend en tu 
 
 Usa `docker-compose.portainer.yml`, no `docker-compose.servidor.yml`: el segundo monta `deploy/Caddyfile` desde el disco y Portainer no tiene esos archivos. En el de Portainer, Caddy lleva su configuración dentro de la imagen (`deploy/Dockerfile.caddy`).
 
-**Contenedores: 3.**
+**Contenedores: 2** (3 si no tienes ya un túnel de Cloudflare en el servidor).
 
 | Contenedor | Qué hace | RAM (límite / real aprox.) |
 |---|---|---|
 | `fastcash-backend` | Backend de C1 y C2 (Java) | 512 MB / ~350 MB |
-| `fastcash-caddy` | Publica solo `/c1` y `/c2`, el resto 404 | 128 MB / ~20 MB |
-| `fastcash-cloudflared` | Túnel hacia Cloudflare | 128 MB / ~30 MB |
+| `fastcash-caddy` | Publica solo `/c1` y `/c2`, el resto 404. Escucha en `127.0.0.1:8081` | 128 MB / ~20 MB |
+| `fastcash-cloudflared` | **Opcional**: túnel nuevo. Solo con `COMPOSE_PROFILES=tunel` y `TUNNEL_TOKEN` | 128 MB / ~30 MB |
 
-No hay base de datos (es Neon) ni puertos publicados. El lector IA **no** va en este stack: necesita el repo `FastCash-ia` y hoy ningún frontend lo usa.
+No hay base de datos (es Neon). El lector IA **no** va en este stack: necesita el repo `FastCash-ia` y hoy ningún frontend lo usa.
 
-**Pasos:**
-1. Portainer → **Stacks → Add stack** → nombre `fastcash` → método **Repository**.
+### Si ya tienes un túnel de Cloudflare en el servidor (sin `TUNNEL_TOKEN`)
+
+No hace falta token ni túnel nuevo: se añade una ruta al túnel que ya funciona.
+
+1. Cloudflare → **Zero Trust → Networks → Tunnels** → tu túnel existente → **Public Hostname → Add**.
+2. Subdominio `origen` (dominio: el tuyo), servicio **HTTP**, URL `localhost:8081`. Guardar.
+   - Esa URL funciona si `cloudflared` corre **directamente en el servidor** (servicio del sistema).
+   - Si `cloudflared` corre **en un contenedor**, `localhost` es el propio contenedor y no llega. Opciones: poner `IP_LOCAL=0.0.0.0` en el stack y usar `http://<IP del servidor>:8081` (cerrar ese puerto en el firewall para fuera), o conectar ese contenedor a la red `fastcash-red` y usar `caddy:80`.
+3. Si el tráfico pasa por **Nginx** (Nginx → apps), apunta un `server_name origen.<dominio>` a `proxy_pass http://127.0.0.1:8081;` con `proxy_set_header Host $host;`. Caddy acepta cualquier nombre de host.
+4. Comprobar en el servidor: `curl -si http://127.0.0.1:8081/c1/actuator/health` → `401` sin token y `200` con `-H "Authorization: Bearer <token>"`. Y desde fuera: `https://origen.<dominio>/c1/actuator/health`.
+5. Si `8081` ya lo usa otra app, define `PUERTO_LOCAL` con otro número (y úsalo en el paso 2).
+
+**Pasos en Portainer:**
+1. **Stacks → Add stack** → nombre `fastcash` → método **Repository**.
 2. Repository URL: `https://github.com/ansufati2211/fastcash-backend`. Reference: `refs/heads/unificacion-backend`. Compose path: `docker-compose.portainer.yml`. (El repo es público: no hace falta autenticación.)
-3. **Environment variables** → *Add environment variable* (o *Load variables from .env file*):
+3. **Environment variables:**
 
    | Variable | Valor |
    |---|---|
-   | `TUNNEL_TOKEN` | token del túnel de Cloudflare |
    | `DATABASE_URL` | `jdbc:postgresql://ep-xxxx.us-east-1.aws.neon.tech/neondb` (sin `-pooler`) |
    | `DATABASE_USER` | usuario de Neon |
    | `DATABASE_PASSWORD` | clave de Neon |
    | `FASTCASH_API_TOKEN` | el mismo token de Railway |
    | `FASTCASH_CORS_ORIGENES` | `https://jesus9rojas.github.io` (minúsculas) |
+   | `PUERTO_LOCAL` | solo si `8081` está ocupado |
+   | `COMPOSE_PROFILES` y `TUNNEL_TOKEN` | **solo** si no tienes túnel y quieres que el stack cree uno (`COMPOSE_PROFILES=tunel`) |
 
 4. **Deploy the stack.** La primera vez compila el backend: tarda de 3 a 6 minutos.
-5. Revisar en **Containers** que `fastcash-backend` salga `healthy` y que los logs de `fastcash-cloudflared` digan `Registered tunnel connection`.
+5. Revisar en **Containers** que `fastcash-backend` salga `healthy`.
 
-**Actualizar:** en el stack, **Pull and redeploy** (activar *Re-pull image and redeploy* no hace falta: la imagen se construye desde el repo). Mientras reinicia, atiende el respaldo de Render.
+**Actualizar:** en el stack, **Pull and redeploy**. Mientras reinicia, atiende el respaldo de Render.
 
 **Las claves quedan guardadas en Portainer** (visibles para quien administre el panel). No las pongas en el repo.

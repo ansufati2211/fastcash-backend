@@ -9,8 +9,11 @@
 #     Compose path:        docker-compose.portainer.yml
 #     Environment variables: ver .env.servidor.example (el panel las inyecta aqui)
 #
-#  Se levantan 3 contenedores: backend, caddy y cloudflared. Ningun puerto
-#  publicado: solo cloudflared llega a Caddy, por la red interna.
+#  Por defecto se levantan 2 contenedores: backend y caddy. Caddy publica
+#  SOLO en 127.0.0.1:${PUERTO_LOCAL:-8081}; ahi apunta el tunel de Cloudflare
+#  que YA tienes instalado en el servidor (Public Hostname -> http://localhost:8081).
+#  Si NO tienes un tunel, activa el perfil "tunel" (variable COMPOSE_PROFILES=tunel
+#  y TUNNEL_TOKEN) y se levanta un tercer contenedor, cloudflared.
 #  A diferencia de docker-compose.servidor.yml, no monta archivos del repo
 #  (Caddy lleva su configuracion dentro de la imagen) y no incluye el lector IA.
 # =====================================================================
@@ -54,10 +57,16 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    # Solo en el propio servidor (127.0.0.1): no queda expuesto a la red local ni a Internet.
+    # Si tu cloudflared/nginx corre en otro contenedor, cambia IP_LOCAL (ver docs, seccion 12).
+    ports:
+      - "${IP_LOCAL:-127.0.0.1}:${PUERTO_LOCAL:-8081}:80"
     networks: [interna]
     mem_limit: 128m
 
+  # OPCIONAL: solo si no tienes ya un tunel en el servidor (COMPOSE_PROFILES=tunel).
   cloudflared:
+    profiles: [tunel]
     image: cloudflare/cloudflared:latest
     container_name: fastcash-cloudflared
     restart: unless-stopped
@@ -65,7 +74,8 @@ services:
     # En Cloudflare, el Public Hostname del tunel apunta a: HTTP  caddy:80
     command: tunnel --no-autoupdate run
     environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Falta TUNNEL_TOKEN}
+      # Sin ":?" a proposito: compose interpola tambien los servicios de un perfil inactivo.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
     networks: [interna]
     mem_limit: 128m
 
