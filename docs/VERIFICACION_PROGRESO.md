@@ -174,9 +174,21 @@ Checklist B.1 y DESPLIEGUE §3.1 actualizados.
 
 ### Pendiente a mano (al cierre del 2026-12-19)
 
-1. ~~Subir `fastcashC1-react` `preparar-servidor` y el commit nuevo de `fastcashC2-react`~~: subidos el 2026-12-19 (ver abajo).
+1. Subir `fastcashC1-react` `preparar-servidor` (`217c9d1`). Lo tiene que hacer alguien con permiso de escritura en `Jesus9Rojas/fastcashC1-react`: desde esta PC da 403 (ver "Push del 2026-12-19, segunda tanda"). El commit nuevo de `fastcashC2-react` sí se subió.
 2. Decidir si se lleva a C1 el arreglo del cierre (saldo contado) y el de anular. Hay que hacerlo a mano sobre su `CierreCaja.jsx` y su `HistorialVentas.jsx`.
 3. Dominio y DNS; puertos 80 y 443.
 4. Rellenar `.env.servidor` siguiendo `entrega-servidor/.env.servidor.plantilla`.
 5. Ventana sin ventas con los dos clientes.
 6. Después de migrar: cambiar la clave de la BD de Railway (final de CHECKLIST_NOCHE.md).
+
+### Push del 2026-12-19, segunda tanda
+
+Con OK del responsable: `git push --no-tags -u origin refs/heads/<rama>:refs/heads/<rama>`, sin `--force`.
+
+| Repo | Rama | Resultado |
+|---|---|---|
+| `fastcash-backend` | `unificacion-backend` | `6d42dfd..1a190c6`, rc 0; después se sube esta corrección |
+| `fastcashC2-react` | `preparar-servidor` | `7ff8111..58d308d`, rc 0 |
+| `fastcashC1-react` | `preparar-servidor` | **Rechazado**, rc 128: `403 Permission to Jesus9Rojas/fastcashC1-react.git denied to ansufati2211`. La rama queda en local (`217c9d1`) |
+
+Antes del push de C1 se revisó: sin archivos de CI ni despliegue en la rama; el único workflow es el dinámico de Pages, con 7 ejecuciones, todas de `gh-pages`; el entorno `github-pages` solo admite `gh-pages`, y no hay otros deployments.

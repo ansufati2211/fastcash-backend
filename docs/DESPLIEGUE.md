@@ -32,11 +32,11 @@ Los repositorios:
 |---|---|---|
 | `fastcash-backend` | `unificacion-backend` | Backend unificado, `docker-compose.servidor.yml`, `deploy/Caddyfile`, `scripts/migrar-bd.*` y esta guía |
 | `FastCash-ia` | `preparar-servidor` | Lector IA y su `Dockerfile` |
-| `fastcashC1-react` | `preparar-servidor` | Frontend de C1. La rama sale del commit publicado hoy (`1594e9d`) y solo cambia la URL de la API |
+| `fastcashC1-react` | `preparar-servidor` | Frontend de C1. La rama sale del commit publicado hoy (`1594e9d`) y solo cambia la URL de la API. **Sin subir** (falta permiso de escritura) |
 | `fastcashC2-react` | `preparar-servidor` | Frontend de C2 |
 | `fastcash-backendC2` | — | Backend antiguo de C2. **No se usa ni se toca** |
 
-> Las cuatro ramas están subidas desde el 2026-12-19: `unificacion-backend` y las `preparar-servidor` de `FastCash-ia`, `fastcashC1-react` y `fastcashC2-react`.
+> Desde el 2026-12-19 están subidas `unificacion-backend` y las `preparar-servidor` de `FastCash-ia` y `fastcashC2-react`. La de `fastcashC1-react` sigue en local: la cuenta de esta PC no tiene permiso de escritura en ese repo (403).
 
 ## 2. Requisitos
 

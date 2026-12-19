@@ -13,7 +13,8 @@ Convenciones:
 - [x] **0.1 Ramas subidas** (2026-12-19): `unificacion-backend` (fastcash-backend) y `preparar-servidor` (FastCash-ia y fastcashC2-react). Subirlas no disparó ningún despliegue (ver VERIFICACION_PROGRESO.md, pasos 1 y 2).
   `$ git ls-remote --heads https://github.com/ansufati2211/fastcash-backend.git unificacion-backend`
   **Esperado:** una línea con un hash y `refs/heads/unificacion-backend`.
-- [x] **0.1b Frontend de C1** (2026-12-19). C1 tiene **su propio repo**, `Jesus9Rojas/fastcashC1-react`. Su rama `preparar-servidor` sale de `1594e9d` (el commit publicado hoy, no de `main`) y está subida. **No** se usa `fastcashC2-react` para C1.
+- [ ] **0.1b Frontend de C1.** C1 tiene **su propio repo**, `Jesus9Rojas/fastcashC1-react`. Su rama `preparar-servidor` (`217c9d1`) sale de `1594e9d`, el commit publicado hoy, no de `main`. **No** se usa `fastcashC2-react` para C1.
+  **Sin subir:** el push del 2026-12-19 dio `403 Permission ... denied to ansufati2211`. Tiene que hacerlo alguien con permiso de escritura en ese repo (`Jesus9Rojas` o un colaborador): `git push --no-tags -u origin refs/heads/preparar-servidor:refs/heads/preparar-servidor`. Si no, la fase D de C1 se hace desde la copia local.
   `$ git ls-remote --heads https://github.com/Jesus9Rojas/fastcashC1-react.git preparar-servidor`
 - [ ] **0.2 Anotar las URL actuales de Railway** de cada frontend, para volver atrás. Son el `VITE_API_URL` del `.env` versionado de cada repo.
   **Esperado:** C1 = `https://fastcash-backend-production.up.railway.app/api` (`fastcashC1-react/.env`) y C2 = `https://fastcash-backendc2-production.up.railway.app/api` (`fastcashC2-react/.env`).
