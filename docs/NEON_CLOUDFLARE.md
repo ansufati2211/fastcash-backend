@@ -76,7 +76,7 @@ scripts/migrar-bd.sh todo
 1. El dominio tiene que estar en Cloudflare (nameservers de Cloudflare en tu registrador).
 2. **Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared.** Copiar el **token** (el texto largo que va después de `--token`).
 3. En el túnel, **Public Hostname**:
-   - Subdominio `origen`, servicio **HTTP**, URL `caddy:80`.
+   - Subdominio `origen`, servicio **HTTP**, URL `caddy:80` (con `docker-compose.servidor.yml`; con Portainer, ver sección 12).
    - Queda `https://origen.<dominio>`. Es la dirección del servidor propio que usa el Worker.
 4. **SSL/TLS → Edge Certificates:** activar "Always Use HTTPS".
 5. **No** activar "Under Attack" ni "Bot Fight Mode": bloquean las llamadas `fetch` de los frontends.
@@ -183,15 +183,16 @@ El compose del servidor necesita el túnel y Neon. Para probar el backend en tu 
 
 ## 12. Portainer (en vez de `docker compose` por consola)
 
-Usa `docker-compose.portainer.yml`, no `docker-compose.servidor.yml`: el segundo monta `deploy/Caddyfile` desde el disco y Portainer no tiene esos archivos. En el de Portainer, Caddy lleva su configuración dentro de la imagen (`deploy/Dockerfile.caddy`).
+Usa `docker-compose.portainer.yml` (más simple). `docker-compose.servidor.yml` es la alternativa por consola: lleva Caddy y su propio túnel, y monta `deploy/Caddyfile` desde el disco, que Portainer no tiene.
 
-**Contenedores: 2** (3 si no tienes ya un túnel de Cloudflare en el servidor).
+**Contenedores: 1** (2 si no tienes ya un túnel de Cloudflare en el servidor).
 
 | Contenedor | Qué hace | RAM (límite / real aprox.) |
 |---|---|---|
-| `fastcash-backend` | Backend de C1 y C2 (Java) | 512 MB / ~350 MB |
-| `fastcash-caddy` | Publica solo `/c1` y `/c2`, el resto 404. Escucha en `127.0.0.1:8081` | 128 MB / ~20 MB |
+| `fastcash-backend` | Backend de C1 y C2 (Java). Escucha en `127.0.0.1:8081` | 512 MB / ~350 MB |
 | `fastcash-cloudflared` | **Opcional**: túnel nuevo. Solo con `COMPOSE_PROFILES=tunel` y `TUNNEL_TOKEN` | 128 MB / ~30 MB |
+
+**Sin Caddy.** En `docker-compose.servidor.yml` Caddy solo filtraba rutas, y con un túnel no hace falta: el backend ya comprime las respuestas y pide el token en todas las rutas (salvo el login). Lo único que cambia: `/api/...` sin prefijo `/c1` o `/c2` también responde (como C1). Es el mismo comportamiento que tiene hoy el backend en Railway.
 
 No hay base de datos (es Neon). El lector IA **no** va en este stack: necesita el repo `FastCash-ia` y hoy ningún frontend lo usa.
 
@@ -201,9 +202,9 @@ No hace falta token ni túnel nuevo: se añade una ruta al túnel que ya funcion
 
 1. Cloudflare → **Zero Trust → Networks → Tunnels** → tu túnel existente → **Public Hostname → Add**.
 2. Subdominio `origen` (dominio: el tuyo), servicio **HTTP**, URL `localhost:8081`. Guardar.
-   - Esa URL funciona si `cloudflared` corre **directamente en el servidor** (servicio del sistema).
-   - Si `cloudflared` corre **en un contenedor**, `localhost` es el propio contenedor y no llega. Opciones: poner `IP_LOCAL=0.0.0.0` en el stack y usar `http://<IP del servidor>:8081` (cerrar ese puerto en el firewall para fuera), o conectar ese contenedor a la red `fastcash-red` y usar `caddy:80`.
-3. Si el tráfico pasa por **Nginx** (Nginx → apps), apunta un `server_name origen.<dominio>` a `proxy_pass http://127.0.0.1:8081;` con `proxy_set_header Host $host;`. Caddy acepta cualquier nombre de host.
+   - Esa URL funciona si `cloudflared` corre **directamente en el servidor** (servicio del sistema). Con el perfil `tunel` del stack, el destino es `backend:8080`.
+   - Si `cloudflared` corre **en un contenedor**, `localhost` es el propio contenedor y no llega. Opciones: poner `IP_LOCAL=0.0.0.0` en el stack y usar `http://<IP del servidor>:8081` (cerrar ese puerto en el firewall para fuera), o conectar ese contenedor a la red `fastcash-red` y usar `backend:8080`.
+3. Si el tráfico pasa por **Nginx** (Nginx → apps), apunta un `server_name origen.<dominio>` a `proxy_pass http://127.0.0.1:8081;` con `proxy_set_header Host $host;`.
 4. Comprobar en el servidor: `curl -si http://127.0.0.1:8081/c1/actuator/health` → `401` sin token y `200` con `-H "Authorization: Bearer <token>"`. Y desde fuera: `https://origen.<dominio>/c1/actuator/health`.
 5. Si `8081` ya lo usa otra app, define `PUERTO_LOCAL` con otro número (y úsalo en el paso 2).
 
@@ -217,13 +218,19 @@ No hace falta token ni túnel nuevo: se añade una ruta al túnel que ya funcion
    | `DATABASE_URL` | `jdbc:postgresql://ep-xxxx.us-east-1.aws.neon.tech/neondb` (sin `-pooler`) |
    | `DATABASE_USER` | usuario de Neon |
    | `DATABASE_PASSWORD` | clave de Neon |
-   | `FASTCASH_API_TOKEN` | el mismo token de Railway |
+   | `FASTCASH_API_TOKEN` | el token de la app (**no es una clave de Railway**; ver abajo) |
    | `FASTCASH_CORS_ORIGENES` | `https://jesus9rojas.github.io` (minúsculas) |
    | `PUERTO_LOCAL` | solo si `8081` está ocupado |
    | `COMPOSE_PROFILES` y `TUNNEL_TOKEN` | **solo** si no tienes túnel y quieres que el stack cree uno (`COMPOSE_PROFILES=tunel`) |
 
 4. **Deploy the stack.** La primera vez compila el backend: tarda de 3 a 6 minutos.
 5. Revisar en **Containers** que `fastcash-backend` salga `healthy`.
+
+**Sobre `FASTCASH_API_TOKEN`.** No es una clave de Railway ni de ninguna API externa: es el "pase" que el propio backend entrega al iniciar sesión y que el frontend envía después en cada petición (`Authorization: Bearer ...`). Hoy, en `main`, es un texto fijo escrito en el código (`ApiTokenFilter.java`, línea 35), por eso Railway no tiene una variable con él. En la rama de unificación se movió a esta variable. Dos opciones:
+- **El mismo texto de siempre:** las sesiones abiertas en los celulares siguen funcionando.
+- **Uno nuevo y largo** (`openssl rand -hex 32`): es más seguro, porque el actual está en un repo público. Todos tendrán que volver a iniciar sesión. Solo sirve si el frontend usa el token que recibe en el login (no se pudo comprobar aquí porque su código no está en esta carpeta).
+
+**Railway en este proyecto:** solo se usa **una vez**, para copiar los datos a Neon (`DATABASE_PUBLIC_URL` en el script de migración). Después ya no interviene en nada.
 
 **Actualizar:** en el stack, **Pull and redeploy**. Mientras reinicia, atiende el respaldo de Render.
 

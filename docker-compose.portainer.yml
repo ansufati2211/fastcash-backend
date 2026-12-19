@@ -9,13 +9,12 @@
 #     Compose path:        docker-compose.portainer.yml
 #     Environment variables: ver .env.servidor.example (el panel las inyecta aqui)
 #
-#  Por defecto se levantan 2 contenedores: backend y caddy. Caddy publica
-#  SOLO en 127.0.0.1:${PUERTO_LOCAL:-8081}; ahi apunta el tunel de Cloudflare
-#  que YA tienes instalado en el servidor (Public Hostname -> http://localhost:8081).
-#  Si NO tienes un tunel, activa el perfil "tunel" (variable COMPOSE_PROFILES=tunel
-#  y TUNNEL_TOKEN) y se levanta un tercer contenedor, cloudflared.
-#  A diferencia de docker-compose.servidor.yml, no monta archivos del repo
-#  (Caddy lleva su configuracion dentro de la imagen) y no incluye el lector IA.
+#  Se levanta 1 solo contenedor: el backend. Publica SOLO en
+#  127.0.0.1:${PUERTO_LOCAL:-8081}; ahi apunta el tunel de Cloudflare que YA
+#  tienes instalado en el servidor (Public Hostname -> http://localhost:8081).
+#  Si NO tienes un tunel, activa el perfil "tunel" (COMPOSE_PROFILES=tunel y
+#  TUNNEL_TOKEN) y se levanta cloudflared, que llega al backend por la red interna.
+#  No usa Caddy ni monta archivos del repo; no incluye el lector IA.
 # =====================================================================
 services:
   backend:
@@ -37,6 +36,10 @@ services:
       FASTCASH_API_TOKEN: ${FASTCASH_API_TOKEN:?Falta FASTCASH_API_TOKEN}
       FASTCASH_CORS_ORIGENES: ${FASTCASH_CORS_ORIGENES:?Falta FASTCASH_CORS_ORIGENES}
       JAVA_OPTS: ${JAVA_OPTS:--Xms96m -Xmx320m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}
+    # Solo en el propio servidor (127.0.0.1): no queda expuesto a la red local ni a Internet.
+    # Si tu cloudflared/nginx corre en otro contenedor, cambia IP_LOCAL (ver docs, seccion 12).
+    ports:
+      - "${IP_LOCAL:-127.0.0.1}:${PUERTO_LOCAL:-8081}:8080"
     networks: [interna]
     healthcheck:
       # /actuator/health es solo liveness (no consulta Neon) y pide el token.
@@ -47,31 +50,14 @@ services:
       retries: 6
     mem_limit: 512m
 
-  caddy:
-    build:
-      context: ./deploy
-      dockerfile: Dockerfile.caddy
-    image: fastcash-caddy:portainer
-    container_name: fastcash-caddy
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
-    # Solo en el propio servidor (127.0.0.1): no queda expuesto a la red local ni a Internet.
-    # Si tu cloudflared/nginx corre en otro contenedor, cambia IP_LOCAL (ver docs, seccion 12).
-    ports:
-      - "${IP_LOCAL:-127.0.0.1}:${PUERTO_LOCAL:-8081}:80"
-    networks: [interna]
-    mem_limit: 128m
-
   # OPCIONAL: solo si no tienes ya un tunel en el servidor (COMPOSE_PROFILES=tunel).
   cloudflared:
     profiles: [tunel]
     image: cloudflare/cloudflared:latest
     container_name: fastcash-cloudflared
     restart: unless-stopped
-    depends_on: [caddy]
-    # En Cloudflare, el Public Hostname del tunel apunta a: HTTP  caddy:80
+    depends_on: [backend]
+    # En Cloudflare, el Public Hostname del tunel apunta a: HTTP  backend:8080
     command: tunnel --no-autoupdate run
     environment:
       # Sin ":?" a proposito: compose interpola tambien los servicios de un perfil inactivo.

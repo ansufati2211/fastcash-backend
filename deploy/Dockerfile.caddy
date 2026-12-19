@@ -1,4 +1,0 @@
-# Caddy con la configuracion de FastCash ya dentro de la imagen (para Portainer,
-# que no puede montar archivos del repo). Contexto de construccion: ./deploy
-FROM caddy:2-alpine
-COPY Caddyfile /etc/caddy/Caddyfile
