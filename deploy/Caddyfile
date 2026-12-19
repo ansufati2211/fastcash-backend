@@ -1,10 +1,17 @@
 # =====================================================================
-#  Proxy inverso HTTPS de FastCash (Caddy). Lo usa docker-compose.servidor.yml.
-#  Caddy pide y renueva solo el certificado de Let's Encrypt para $DOMINIO
-#  (requisitos: el DNS de $DOMINIO apunta a este servidor y los puertos
-#  80 y 443 estan abiertos). Con DOMINIO=localhost usa una CA local (pruebas).
+#  Proxy interno de FastCash (Caddy). Lo usa docker-compose.servidor.yml.
+#  Solo HTTP en :80 y solo dentro de la red de Docker: el HTTPS y el
+#  certificado los pone Cloudflare, y cloudflared trae aqui las peticiones
+#  por el tunel. Caddy NO pide certificados ni publica puertos.
+#  Su trabajo: publicar solo /c1, /c2 e /ia, y responder 404 al resto.
 # =====================================================================
-{$DOMINIO} {
+{
+	# Sin HTTPS automatico ni certificados: detras del tunel no hacen falta.
+	auto_https off
+	admin off
+}
+
+:80 {
 	encode zstd gzip
 
 	header {

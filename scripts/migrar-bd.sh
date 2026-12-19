@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  Migracion de la BD de FastCash (Railway -> servidor propio).
+#  Migracion de la BD de FastCash (Railway -> Neon).
+#  Tambien sirve para el respaldo diario de Neon: solo 'volcar' con ORIGEN_URL = Neon.
 #  Copia completa (estructura + datos) de los esquemas public (C1) y cliente2 (C2)
 #  con pg_dump/pg_restore de postgres:17-alpine en Docker: no hace falta
 #  instalar PostgreSQL en la maquina.
@@ -18,8 +19,9 @@
 #
 #  Variables (las URL NUNCA se escriben en el comando ni en archivos):
 #    ORIGEN_URL   postgresql://USUARIO:CLAVE@HOST:PUERTO/BASE?sslmode=require
-#    DESTINO_URL  postgresql://USUARIO:CLAVE@db:5432/BASE   (en el servidor)
-#    RED_DOCKER   red Docker para llegar a las BD (en el servidor: fastcash-red)
+#    DESTINO_URL  postgresql://USUARIO:CLAVE@ep-xxxx.REGION.aws.neon.tech/neondb?sslmode=require
+#                 (conexion DIRECTA de Neon, sin "-pooler")
+#    RED_DOCKER   red Docker para llegar a las BD (con Neon no hace falta: dejar vacia)
 #    ESQUEMAS     por defecto "public cliente2"
 #    CARPETA      por defecto ./respaldos (los .dump llevan datos reales: no versionar)
 #    ARCHIVO      volcado a restaurar (por defecto el mas reciente de CARPETA)
@@ -62,6 +64,8 @@ comprobar_destino() {
   requiere DESTINO_URL
   case "$DESTINO_URL" in *railway*|*rlwy.net*) falla "DESTINO_URL apunta a Railway; la restauracion es solo para el servidor nuevo" ;; esac
   [ "${DESTINO_URL}" != "${ORIGEN_URL:-}" ] || falla "DESTINO_URL es igual a ORIGEN_URL"
+  # pg_restore en una sola transaccion no es fiable a traves del pooler de Neon (PgBouncer).
+  case "$DESTINO_URL" in *-pooler.*) falla "DESTINO_URL usa el pooler de Neon (-pooler); use la conexion directa" ;; esac
 }
 
 # Conteos exactos por tabla, ultimo valor de cada secuencia y numero de objetos por esquema.

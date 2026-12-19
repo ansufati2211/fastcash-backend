@@ -1,0 +1,24 @@
+# Worker de Cloudflare que reparte entre el servidor propio y el respaldo.
+# Guia: docs/NEON_CLOUDFLARE.md. Publicar desde esta carpeta:
+#   npx wrangler login
+#   npx wrangler secret put FASTCASH_API_TOKEN     # el mismo token del backend
+#   npx wrangler deploy
+name = "fastcash-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# El Worker atiende el dominio que usan los frontends (Cloudflare crea el DNS solo).
+# Cambiar por el dominio real antes de publicar.
+routes = [
+  { pattern = "api.tudominio.com", custom_domain = true }
+]
+
+[vars]
+# Servidor propio: el Public Hostname del tunel (NO el mismo que el del Worker).
+PRIMARIO = "https://origen.tudominio.com"
+# Respaldo en Render (URL que da Render al crear el servicio). Vacio = sin respaldo.
+RESPALDO = "https://fastcash-backend-respaldo.onrender.com"
+
+[triggers]
+# Revisa el servidor propio cada 5 min y despierta el respaldo si esta caido.
+crons = ["*/5 * * * *"]

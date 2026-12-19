@@ -1,0 +1,48 @@
+# =====================================================================
+#  Backend de RESPALDO en Render (plan gratuito). Guia: docs/NEON_CLOUDFLARE.md
+#  Usa la MISMA imagen (Dockerfile) y la MISMA base (Neon) que el servidor
+#  propio, asi que no hay datos que sincronizar: si el servidor cae, el
+#  Worker de Cloudflare manda las peticiones aqui y se sigue vendiendo.
+#
+#  El plan gratuito se duerme tras ~15 min sin peticiones y tarda ~1 min en
+#  despertar. El Worker lo despierta en cuanto ve caido el servidor propio.
+#
+#  En Render: New > Blueprint > este repo, rama unificacion-backend. Los
+#  valores con "sync: false" se piden en el panel (no se versionan).
+# =====================================================================
+services:
+  - type: web
+    name: fastcash-backend-respaldo
+    runtime: docker
+    plan: free
+    # Render no tiene region en Sudamerica; virginia es la mas cercana a Neon sa-east-1 / us-east-1.
+    region: virginia
+    branch: unificacion-backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Sin healthCheckPath: /actuator/health pide el token y Render no puede enviarlo.
+    envVars:
+      # Neon, conexion DIRECTA (sin "-pooler"), formato jdbc:postgresql://ep-xxxx.REGION.aws.neon.tech/neondb
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USER
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      # Neon va por Internet: se comprueba el certificado y el nombre del servidor.
+      - key: DATABASE_SSLMODE
+        value: verify-full
+      - key: DATABASE_SSLFACTORY
+        value: org.postgresql.ssl.DefaultJavaSSLFactory
+      - key: DATABASE_MIN_IDLE
+        value: "0"
+      - key: C1_DB_SCHEMA
+        value: public
+      - key: C2_DB_SCHEMA
+        value: cliente2
+      # El MISMO token que el servidor propio (el frontend guarda el que recibe al entrar).
+      - key: FASTCASH_API_TOKEN
+        sync: false
+      # Origenes de los frontends, en minusculas, separados por comas.
+      - key: FASTCASH_CORS_ORIGENES
+        sync: false

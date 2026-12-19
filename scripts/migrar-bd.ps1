@@ -1,6 +1,6 @@
 <#
 =====================================================================
- Migracion de la BD de FastCash (Railway -> servidor propio). Version PowerShell
+ Migracion de la BD de FastCash (Railway -> Neon). Version PowerShell
  (Windows PowerShell 5.1 o PowerShell 7). Hace lo mismo que scripts/migrar-bd.sh.
  Copia completa (estructura + datos) de los esquemas public (C1) y cliente2 (C2)
  con pg_dump/pg_restore de postgres:17-alpine en Docker.
@@ -14,8 +14,9 @@
 
  Variables de entorno (las URL nunca se escriben en el comando ni en archivos):
    $env:ORIGEN_URL   = 'postgresql://USUARIO:CLAVE@HOST:PUERTO/BASE?sslmode=require'
-   $env:DESTINO_URL  = 'postgresql://USUARIO:CLAVE@db:5432/BASE'
-   $env:RED_DOCKER   red Docker para llegar a las BD (en el servidor: fastcash-red)
+   $env:DESTINO_URL  = 'postgresql://USUARIO:CLAVE@ep-xxxx.REGION.aws.neon.tech/neondb?sslmode=require'
+                       (conexion DIRECTA de Neon, sin '-pooler')
+   $env:RED_DOCKER   red Docker para llegar a las BD (con Neon no hace falta: dejar vacia)
    $env:ESQUEMAS     por defecto 'public cliente2'
    $env:CARPETA      por defecto .\respaldos (los .dump llevan datos reales: no versionar)
    $env:ARCHIVO      volcado a restaurar (por defecto el mas reciente)
@@ -113,6 +114,7 @@ function Assert-Destino {
     Assert-Variable 'DESTINO_URL'
     if ($env:DESTINO_URL -match 'railway|rlwy\.net') { Stop-Migracion 'DESTINO_URL apunta a Railway; la restauracion es solo para el servidor nuevo' }
     if ($env:DESTINO_URL -eq $env:ORIGEN_URL) { Stop-Migracion 'DESTINO_URL es igual a ORIGEN_URL' }
+    if ($env:DESTINO_URL -match '-pooler\.') { Stop-Migracion 'DESTINO_URL usa el pooler de Neon (-pooler); use la conexion directa' }
 }
 
 function Invoke-Restaurar {
