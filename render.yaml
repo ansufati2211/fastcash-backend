@@ -15,7 +15,7 @@ services:
     name: fastcash-backend-respaldo
     runtime: docker
     plan: free
-    # Render no tiene region en Sudamerica; virginia es la mas cercana a Neon sa-east-1 / us-east-1.
+    # Misma region que Neon (AWS us-east-1, N. Virginia): el respaldo queda a 1-2 ms de la base.
     region: virginia
     branch: unificacion-backend
     dockerfilePath: ./Dockerfile

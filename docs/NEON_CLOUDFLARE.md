@@ -38,7 +38,9 @@ Cloudflare Worker  "fastcash-api"   (deploy/cloudflare-worker/)
 
 1. Crear cuenta y proyecto en neon.com:
    - **PostgreSQL 17**, la misma versión que Railway.
-   - **Región:** la más cercana a tu servidor (si aparece São Paulo, esa). Render no tiene región en Sudamérica; `render.yaml` usa `virginia`.
+   - **Región: AWS US East 1 (N. Virginia).** Medido el 2026-12-19 desde la red del servidor (conexión TCP): São Paulo 88 ms, Virginia 95 ms, Ohio 112 ms, Oregon 162 ms.
+     - Para el servidor propio, São Paulo y Virginia casi empatan.
+     - El respaldo de Render está en Virginia (no hay región en Sudamérica). Con Neon en Virginia queda a 1–2 ms de la base; con São Paulo, a ~120 ms por consulta, justo durante una caída.
 2. En **Connect**, **desactivar "Connection pooling"**. La URL buena **no** lleva `-pooler`.
    - Por qué: cada conexión fija el esquema del cliente (`public` = C1, `cliente2` = C2). El pooler reparte las transacciones entre conexiones y ese ajuste se pierde o pasa al otro cliente. **El backend no arranca** si la URL tiene `-pooler`, y el script de migración tampoco restaura.
 3. Anotar host, base, usuario y clave. Para el backend van separados:
