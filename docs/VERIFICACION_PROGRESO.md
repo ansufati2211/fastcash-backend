@@ -20,8 +20,20 @@ Ramas: `unificacion-backend` (backend), `preparar-servidor` (frontend e IA). `fa
 
 Entorno de prueba en marcha: `fastcash-db-local` (54329), stack de servidor `fastcash-db`/`fastcash-caddy` (8443) con `.env` de prueba en el scratchpad (no en el repo).
 
-## Bloque 2: frontend
-Pendiente.
+## Bloque 2: frontend (`fastcashC2-react`, rama `preparar-servidor`)
+
+| Paso | Estado | Detalle |
+|---|---|---|
+| HistorialVentas: `status: "ERROR"` como error | Hecho (`4ef0b66`) | Helper `src/services/respuestas.js` |
+| Ventas: mensaje `Mensaje`/`mensaje`/`error` | Hecho (`4ef0b66`) | Yape, Tarjeta y Transferencia. Un 200 con `status: ERROR` tampoco cuenta como venta |
+| Cierre C1: pedir el saldo contado | Hecho (`2a93705`) | Con `VITE_CLIENTE=c1` y sin `saldoesperadoencaja`. C2 no cambia. Un cierre con `status: ERROR` no imprime ni cierra la sesión |
+| `.env.c1.example`, `.env.c2.example` y builds por cliente | Hecho (`7ff8111`) | `build:c1`/`build:c2` → `dist-c1`/`dist-c2` con su base y su manifiesto. El build por defecto sale igual que en `main` (mismo `.env`, `dist/` y base; el manifiesto solo añade `id` = `start_url`) |
+| Lint | OK | `eslint .`: 0 problemas (antes 0) |
+| E2E C1 por Caddy HTTPS (`/c1`) | **14/14** | login, abrir caja, venta, venta repetida (muestra `FRAUDE DETECTADO` del backend), historial, anular (OK) y anular otra vez (error *Esta venta ya se encuentra anulada.*), cierre que pide el saldo (rechaza vacío, envía 150), historial tras el cierre (ANULADO, caja CERRADO), 0 errores JS, 18/18 llamadas a `/c1/api` |
+| E2E C2 por Caddy HTTPS (`/c2`) | **13/13** | Lo mismo; el cierre no pide saldo y envía 0 como antes; 18/18 llamadas a `/c2/api` |
+| Control negativo (código de `main`, C1) | 7/11, falla donde debe | Venta repetida con mensaje genérico, la 2.ª anulación como éxito y el cierre sin pedir saldo |
+
+Script: `tests/frontend/flujo-e2e.js` (Edge con playwright-core, fuera de los repos).
 
 ## Bloque 3: lector IA
 Pendiente.
