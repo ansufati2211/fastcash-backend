@@ -13,3 +13,4 @@ deploy
 *.dump
 *.sql
 *.log
+respaldos

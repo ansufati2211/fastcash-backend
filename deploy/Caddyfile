@@ -1,0 +1,45 @@
+# =====================================================================
+#  Proxy inverso HTTPS de FastCash (Caddy). Lo usa docker-compose.servidor.yml.
+#  Caddy pide y renueva solo el certificado de Let's Encrypt para $DOMINIO
+#  (requisitos: el DNS de $DOMINIO apunta a este servidor y los puertos
+#  80 y 443 estan abiertos). Con DOMINIO=localhost usa una CA local (pruebas).
+# =====================================================================
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	# Backend unificado. El prefijo se pasa tal cual: el backend lee /c1 o /c2,
+	# elige el cliente y lo quita el mismo.
+	@c1 path /c1 /c1/*
+	handle @c1 {
+		reverse_proxy backend:8080
+	}
+
+	@c2 path /c2 /c2/*
+	handle @c2 {
+		reverse_proxy backend:8080
+	}
+
+	# Lector IA: se quita /ia antes de pasar la peticion (/ia/api/extraer-voucher -> /api/extraer-voucher).
+	handle_path /ia/* {
+		request_body {
+			max_size 10MB
+		}
+		reverse_proxy ia:8000
+	}
+
+	# Cualquier otra ruta (incluido /api sin prefijo) no se publica.
+	handle {
+		respond "No encontrado" 404
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

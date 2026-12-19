@@ -1,0 +1,114 @@
+# =====================================================================
+#  SERVIDOR PROPIO: proxy HTTPS (Caddy) + backend unificado + PostgreSQL 17
+#  + lector IA (opcional). Guia completa: docs/DESPLIEGUE.md
+#
+#  Uso (en el servidor, desde la carpeta de este repo):
+#    cp .env.servidor.example .env.servidor      # rellenar valores reales
+#    docker compose -f docker-compose.servidor.yml --env-file .env.servidor up -d --build --wait
+#    # con el lector IA (necesita ../FastCash-ia junto a este repo):
+#    docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia up -d --build --wait
+#
+#  Rutas publicas (todas por HTTPS en https://$DOMINIO):
+#    /c1/...  -> backend, cliente 1 (esquema public)
+#    /c2/...  -> backend, cliente 2 (esquema cliente2)
+#    /ia/...  -> lector IA (sin el prefijo /ia)
+#  La BD y el backend NO publican puertos: solo se llega a ellos por Caddy
+#  o desde la red interna (scripts/migrar-bd.* usa esa red).
+#  Ningun secreto aqui: todo sale de .env.servidor (no se versiona).
+# =====================================================================
+name: fastcash
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: fastcash-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Falta DB_NAME en .env.servidor}
+      POSTGRES_USER: ${DB_USER:?Falta DB_USER en .env.servidor}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env.servidor}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 384m
+
+  backend:
+    build: .
+    image: fastcash-backend:servidor
+    container_name: fastcash-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # C1 y C2 en la misma base, cada uno en su esquema: un solo pool compartido.
+      DATABASE_URL: jdbc:postgresql://db:5432/${DB_NAME}
+      DATABASE_USER: ${DB_USER}
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      # La BD esta en la red interna de Docker y no publica puertos: sin SSL.
+      DATABASE_SSLMODE: disable
+      C1_DB_SCHEMA: public
+      C2_DB_SCHEMA: cliente2
+      FASTCASH_API_TOKEN: ${FASTCASH_API_TOKEN:?Falta FASTCASH_API_TOKEN en .env.servidor}
+      FASTCASH_CORS_ORIGENES: ${FASTCASH_CORS_ORIGENES:?Falta FASTCASH_CORS_ORIGENES en .env.servidor}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms96m -Xmx320m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError}
+    networks: [interna]
+    healthcheck:
+      # /actuator/health es solo liveness y pide el token, como el resto de rutas.
+      test: ["CMD-SHELL", "curl -fsS -H \"Authorization: Bearer $$FASTCASH_API_TOKEN\" http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 6
+    mem_limit: 512m
+
+  ia:
+    profiles: [ia]
+    build: ${IA_REPO:-../FastCash-ia}
+    image: fastcash-ia:servidor
+    container_name: fastcash-ia
+    restart: unless-stopped
+    environment:
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:?Falta GOOGLE_API_KEY en .env.servidor}
+      IA_API_KEY: ${IA_API_KEY:?Falta IA_API_KEY en .env.servidor}
+      IA_CORS_ORIGENES: ${FASTCASH_CORS_ORIGENES}
+    networks: [interna]
+    mem_limit: 256m
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: fastcash-caddy
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DOMINIO: ${DOMINIO:?Falta DOMINIO en .env.servidor}
+    ports:
+      - "${HTTP_PUERTO:-80}:80"
+      - "${HTTPS_PUERTO:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [interna]
+    mem_limit: 128m
+
+networks:
+  interna:
+    name: fastcash-red
+
+volumes:
+  pgdata:
+    name: fastcash-pgdata
+  caddy_data:
+    name: fastcash-caddy-data
+  caddy_config:
+    name: fastcash-caddy-config
