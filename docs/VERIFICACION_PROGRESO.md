@@ -1,0 +1,27 @@
+# Progreso: preparación para servidor propio
+
+Registro para retomar si la sesión se corta. Todo en local: sin push, sin Railway y sin BD de producción.
+Ramas: `unificacion-backend` (backend), `preparar-servidor` (frontend e IA). `fastcash-backendC2` solo se lee.
+
+## Bloque 1: backend listo para servidor
+
+| Paso | Estado | Detalle |
+|---|---|---|
+| Puerto BD local 55432 → 54329 | Hecho | `.env.example`, `docker-compose.local.yml`, `ejecutar-contratos.sh` (y `.env.local`, no versionado) |
+| JVM ~320m | Hecho | `JAVA_OPTS` en el `Dockerfile` (`-Xmx320m`, SerialGC). RSS medido: 314 MB al arrancar, 364 MB tras las pruebas, con `mem_limit` 512m |
+| Imagen Docker | Hecho | `docker build` OK (168 MB). En esta PC hace falta `--secret id=ca_extra` por la inspección HTTPS de Norton |
+| Compose local (app + postgres:17-alpine + `../esquema.sql`) | Hecho | Esquema cargado: `cliente2=13 tablas/21 funciones, public=13 tablas/24 funciones` |
+| Contrato contra el contenedor | **Pasó** | `/c1` 66/66, `/c2` 66/66, sin prefijo 66/66, aislamiento 6/6 (`ejecutar-contratos.sh contenedor`) |
+| Commit | `e355608` | |
+| Compose de servidor + Caddy | Hecho (`fedfd8f`) | Probado en local con `DOMINIO=localhost`, HTTPS en `:8443`: `/c1` y `/c2` health 200, `/api` sin prefijo 404, HTTP → 308 a HTTPS, CORS rechaza otros orígenes (403) |
+| `DATABASE_SSLMODE` | Hecho (`fedfd8f`) | Por defecto `require` (igual que hoy). Contrato repetido con la imagen final: 66/66 ×3 y aislamiento 6/6. `mvnw test`: 27 pruebas, 19 pasan y 8 se saltan |
+| Scripts de migración | Hecho (`ff5f655`) | `.sh` (Git Bash y Linux con usuario sin root) y `.ps1` (PowerShell 5.1): BD local de pruebas → BD del compose de servidor. 26 tablas y 26 secuencias iguales; objetos 13/2/21/18 y 13/2/24/18. Se niega a restaurar sobre una BD con tablas y en Railway. Detecta escrituras en el origen tras el volcado. Tras migrar: login y categorías por `/c1` y `/c2` a través de Caddy y `/actuator/clientes` 200 |
+| `docs/DESPLIEGUE.md` y `docs/CHECKLIST_NOCHE.md` | Hecho | Se revisan al terminar los Bloques 2 y 3 |
+
+Entorno de prueba en marcha: `fastcash-db-local` (54329), stack de servidor `fastcash-db`/`fastcash-caddy` (8443) con `.env` de prueba en el scratchpad (no en el repo).
+
+## Bloque 2: frontend
+Pendiente.
+
+## Bloque 3: lector IA
+Pendiente.
