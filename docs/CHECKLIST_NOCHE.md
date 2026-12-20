@@ -1,167 +1,249 @@
-# Checklist de la instalación (esta noche)
+# Checklist de la migración: noche del 2026-12-19 (desde las 22:30)
 
-> **Cambio del 2026-12-19:** la base ya no está en el servidor sino en **Neon**, el HTTPS lo pone **Cloudflare Tunnel** (sin abrir puertos ni pedir certificado) y hay un respaldo en **Render**. Las partes de esta guía sobre `fastcash-db`, los puertos 80/443, el registro DNS A y Let's Encrypt **ya no aplican**: seguir [NEON_CLOUDFLARE.md](NEON_CLOUDFLARE.md) para eso.
+Pasar C1 y C2 de Railway al servidor propio en **`https://api.lab123.cc`**:
 
-Seguir en orden y marcar cada casilla. Si un paso no da el resultado esperado, **parar** y revisar [DESPLIEGUE.md](DESPLIEGUE.md) antes de seguir. Mientras no se cambien los frontends (fase E), los clientes siguen usando Railway, así que hasta ese momento parar no afecta a nadie.
+- C1 = `https://api.lab123.cc/c1/api` (esquema `public`)
+- C2 = `https://api.lab123.cc/c2/api` (esquema `cliente2`)
 
-Convenciones:
-- `<DOMINIO>` es el dominio del servidor. Los comandos `$` se ejecutan en el servidor, en `~/fastcash/fastcash-backend`, salvo que se diga otra cosa.
-- Railway **no se apaga ni se modifica** en ningún paso.
+La BD del servidor es la de Neon que usa el backend del stack `fastcash` de Portainer. Más detalle en [NEON_CLOUDFLARE.md](NEON_CLOUDFLARE.md) y [DESPLIEGUE.md](DESPLIEGUE.md).
+
+**Reglas:**
+- Seguir el orden **A → H** y marcar cada casilla. Si algo no da lo esperado, **parar**. Hasta la fase E los clientes siguen en Railway, así que parar antes de E no afecta a nadie.
+- **Railway solo se lee** hasta la fase G: nada de cambiar variables, redesplegar ni borrar. En G se **detiene**, sin borrarlo.
+- No tocar `main`. A `gh-pages` solo se publica con `npm run deploy` (fases E y H).
+- No escribir secretos en archivos, chats ni comandos. Se teclean con `read -rs`, que no los muestra ni los guarda en el historial.
+
+**Convenciones:**
+- `$` = en el **servidor**, en `~/fastcash/fastcash-backend`, siempre en **la misma terminal** (las variables de P.3 se pierden si se cierra).
+- `>` = en el **equipo de desarrollo**, en Git Bash, con Node, pnpm y permiso de escritura en `Jesus9Rojas/fastcashC1-react` y `Jesus9Rojas/fastcashC2-react`.
+
+## Secretos que hacen falta (sin escribirlos aquí)
+
+| Secreto | De dónde sale | Para qué |
+|---|---|---|
+| `FASTCASH_API_TOKEN` | Portainer → Stacks → `fastcash` → Environment variables | Llamar a `/actuator/*` en D (header `Authorization: Bearer`) |
+| URL pública de la BD de Railway (`DATABASE_PUBLIC_URL`) | Railway → servicio Postgres → Variables | Respaldo (B) y origen de la migración (C). Se usa en **solo lectura** |
+| `DB_PASSWORD`: clave de la BD del servidor (Neon) | Portainer: es `DATABASE_PASSWORD` del stack `fastcash`. Host, base y usuario salen de `DATABASE_URL` y `DATABASE_USER` | Armar `DESTINO_URL` para vaciar y migrar (C) y contar (D) |
+
+Además, una sesión de GitHub con permiso de escritura en los dos repos de frontend, para que `npm run deploy` pueda subir `gh-pages`. No es un valor que haya que copiar.
+
+## Estado de partida (para volver atrás)
+
+| | Publicado hoy en `gh-pages` | Commit de código publicado | Rama para esta noche |
+|---|---|---|---|
+| C1 `Jesus9Rojas/fastcashC1-react` | `082ecb9` | **`1594e9d`** (llama a `https://fastcash-backend-production.up.railway.app/api`) | `preparar-servidor` = `bedfe3d` |
+| C2 `Jesus9Rojas/fastcashC2-react` | `d46150a` | **`96dba95`** (llama a `https://fastcash-backendc2-production.up.railway.app/api`) | `preparar-servidor` = `b1e82bd` |
+
+- Las dos ramas llevan un `.env.production` con la URL del servidor: `npm run deploy` compila ya contra `api.lab123.cc`. Comprobado el 2026-12-19: `dist` solo contiene `https://api.lab123.cc/c1/api` (C1) o `/c2/api` (C2), y ninguna URL de Railway, también sin `.env.local`.
+- C2 `96dba95`: compilado de nuevo, da los 31 archivos publicados en `d46150a` (iguales salvo los finales de línea).
+- La base sigue en `/fastcashC1-react/` y `/fastcashC2-react/`.
 
 ---
 
-## Fase 0: antes de empezar (de día)
+## Preparación (antes de las 22:30)
 
-- [x] **0.1 Ramas subidas** (2026-12-19): `unificacion-backend` (fastcash-backend) y `preparar-servidor` (FastCash-ia y fastcashC2-react). Subirlas no disparó ningún despliegue (ver VERIFICACION_PROGRESO.md, pasos 1 y 2).
-  `$ git ls-remote --heads https://github.com/ansufati2211/fastcash-backend.git unificacion-backend`
-  **Esperado:** una línea con un hash y `refs/heads/unificacion-backend`.
-- [ ] **0.1b Frontend de C1.** C1 tiene **su propio repo**, `Jesus9Rojas/fastcashC1-react`. Su rama `preparar-servidor` (`217c9d1`) sale de `1594e9d`, el commit publicado hoy, no de `main`. **No** se usa `fastcashC2-react` para C1.
-  **Sin subir:** el push del 2026-12-19 dio `403 Permission ... denied to ansufati2211`. Tiene que hacerlo alguien con permiso de escritura en ese repo (`Jesus9Rojas` o un colaborador): `git push --no-tags -u origin refs/heads/preparar-servidor:refs/heads/preparar-servidor`. Si no, la fase D de C1 se hace desde la copia local.
-  `$ git ls-remote --heads https://github.com/Jesus9Rojas/fastcashC1-react.git preparar-servidor`
-- [ ] **0.2 Anotar las URL actuales de Railway** de cada frontend, para volver atrás. Son el `VITE_API_URL` del `.env` versionado de cada repo.
-  **Esperado:** C1 = `https://fastcash-backend-production.up.railway.app/api` (`fastcashC1-react/.env`) y C2 = `https://fastcash-backendc2-production.up.railway.app/api` (`fastcashC2-react/.env`).
-- [ ] **0.3 Conseguir los secretos** (no escribirlos en chats ni en el repo): el token actual del backend (`FASTCASH_API_TOKEN`), la `DATABASE_PUBLIC_URL` de la BD en Railway y, si se instala la IA, la `GOOGLE_API_KEY`.
-  **Esperado:** los tres valores a mano, en un gestor de contraseñas.
-- [ ] **0.4 DNS.** Crear el registro A de `<DOMINIO>` con la IP del servidor.
-  `$ dig +short <DOMINIO>`
-  **Esperado:** la IP pública del servidor.
-- [ ] **0.5 Avisar a los clientes** de la ventana sin ventas (por ejemplo de 22:30 a 23:30, **nunca** cerca de las 00:00) y de que cierren caja antes.
-  **Esperado:** confirmación de los dos clientes.
-
-## Fase A: preparar el servidor
-
-- [ ] **A.1 Docker.**
-  `$ docker version --format '{{.Server.Version}}' && docker compose version --short`
-  **Esperado:** Docker 24 o superior y Compose 2.x. Si falta: `curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker $USER`, cerrar la sesión y volver a entrar.
-- [ ] **A.2 Firewall.**
-  `$ sudo ufw allow 22/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw --force enable && sudo ufw status`
-  **Esperado:** `22/tcp`, `80/tcp` y `443/tcp` en `ALLOW`. Abrirlos también en el panel del proveedor si tiene firewall propio.
-- [ ] **A.3 Memoria y disco.**
-  `$ free -m && df -h /`
-  **Esperado:** `total` de 2000 MB o más y 10 GB libres.
-- [ ] **A.4 Clonar los repos.**
-  `$ mkdir -p ~/fastcash && cd ~/fastcash && git clone -b unificacion-backend https://github.com/ansufati2211/fastcash-backend.git && git clone -b preparar-servidor https://github.com/Jesus-Torres1111/FastCash-ia.git && ls`
-  **Esperado:** `FastCash-ia  fastcash-backend`.
-- [ ] **A.5 Crear `.env.servidor`.**
-  `$ cd ~/fastcash/fastcash-backend && cp .env.servidor.example .env.servidor && chmod 600 .env.servidor && nano .env.servidor`
-  Rellenar `DOMINIO`, `DB_PASSWORD` (generarla con `openssl rand -base64 32 | tr -d '/+='`), `FASTCASH_API_TOKEN` (**el mismo que Railway**), `FASTCASH_CORS_ORIGENES` (`https://ansufati2211.github.io,https://Jesus9Rojas.github.io`) y, con IA, `GOOGLE_API_KEY` e `IA_API_KEY` (generarla con `openssl rand -hex 32`).
-  **Esperado:** `$ grep -c '=$' .env.servidor` devuelve `0` si se rellenó todo, o solo cuenta las variables de IA si no se instala.
-
-## Fase B: levantar los servicios (los clientes siguen en Railway)
-
-- [ ] **B.1 Compilar y arrancar.**
-  `$ docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia up -d --build --wait`
-  **Sin IA:** quitar `--profile ia` y dejar `GOOGLE_API_KEY` e `IA_API_KEY` vacías o sin poner: el compose arranca sin ellas (comprobado el 2026-12-19). Con `--profile ia` y alguna de las dos vacía, `--wait` falla con `container fastcash-ia is unhealthy` y `docker logs fastcash-ia` dice `Falta la variable de entorno GOOGLE_API_KEY`: rellenarla o quitar el perfil. Tarda de 3 a 6 minutos la primera vez.
-  Sin IA, B.6 se salta. En B.2 y R.3 se puede dejar `--profile ia`: ya no exige las claves y solo lista o para lo que está en marcha.
-  **Esperado:** al final, `Container fastcash-backend Healthy` y `Container fastcash-caddy Healthy`, sin errores.
-- [ ] **B.2 Estado.**
-  `$ docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia ps`
-  **Esperado:** `fastcash-db`, `fastcash-backend` y `fastcash-ia` en `(healthy)`; `fastcash-caddy` en `Up`.
-- [ ] **B.3 Certificado HTTPS.**
-  `$ docker logs fastcash-caddy 2>&1 | grep -i "certificate obtained"`
-  **Esperado:** una línea con `certificate obtained successfully` y `<DOMINIO>`. Si no aparece, revisar el DNS (0.4) y el puerto 80 (A.2).
-- [ ] **B.4 Liveness por HTTPS.**
-  `$ set -a; . ./.env.servidor; set +a; H="Authorization: Bearer $FASTCASH_API_TOKEN"; curl -s -H "$H" https://$DOMINIO/c1/actuator/health; echo; curl -s -H "$H" https://$DOMINIO/c2/actuator/health; echo`
+- [ ] **P.1 Repo del backend en el servidor.**
+  ```bash
+  mkdir -p ~/fastcash && cd ~/fastcash
+  [ -d fastcash-backend ] || git clone -b unificacion-backend https://github.com/ansufati2211/fastcash-backend.git
+  cd fastcash-backend && git switch unificacion-backend && git pull --ff-only && git log --oneline -1
+  docker version --format '{{.Server.Version}}'
+  ```
+  **Esperado:** el último commit de `unificacion-backend` y una versión de Docker.
+- [ ] **P.2 Backend arriba.** En Portainer → Containers, `fastcash-backend` aparece como `healthy`.
+  ```bash
+  read -rs -p "FASTCASH_API_TOKEN: " TOKEN; echo; H="Authorization: Bearer $TOKEN"
+  curl -s -H "$H" https://api.lab123.cc/c1/actuator/health; echo
+  curl -s -H "$H" https://api.lab123.cc/c2/actuator/health; echo
+  ```
   **Esperado:** `{"status":"UP"}` dos veces.
-- [ ] **B.5 BD todavía vacía (comprobación).**
-  `$ curl -s -o /dev/null -w '%{http_code}\n' -H "$H" https://$DOMINIO/c1/actuator/clientes`
-  **Esperado:** `503`. Es lo correcto antes de migrar.
-- [ ] **B.6 IA (si se instaló).**
-  `$ curl -s https://$DOMINIO/ia/salud; echo; curl -s -o /dev/null -w '%{http_code}\n' -X POST https://$DOMINIO/ia/api/extraer-voucher`
-  **Esperado:** `{"status":"UP"}` y `401` (sin clave).
-- [ ] **B.7 Memoria.**
-  `$ docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'`
-  **Esperado:** `fastcash-backend` por debajo de 512 MiB (unos 300-370 MiB).
+- [ ] **P.3 Variables de la noche** (en esta misma terminal, que no se cierra hasta acabar D):
+  ```bash
+  read -rs -p "URL publica de Railway (DATABASE_PUBLIC_URL): " ORIGEN_URL; echo
+  # Solo lectura forzada: con esta opcion, Postgres rechaza cualquier escritura de estas sesiones.
+  # Si la URL ya trae "?", cambiar el primer "?" de abajo por "&".
+  export ORIGEN_URL="${ORIGEN_URL}?sslmode=require&options=-c%20default_transaction_read_only%3Don"
+  read -rs -p "URL de la BD del servidor (postgresql://USUARIO:DB_PASSWORD@ep-....neon.tech/neondb?sslmode=require, sin -pooler): " DESTINO_URL; echo
+  export DESTINO_URL; unset RED_DOCKER
+  pgd() { docker run --rm -i -e ORIGEN_URL -e DESTINO_URL postgres:17-alpine sh -c "$1"; }
+  pgd 'psql "$ORIGEN_URL" -XtAc "SHOW default_transaction_read_only"'
+  pgd 'psql "$DESTINO_URL" -XtAc "SELECT current_database()"'
+  ```
+  **Esperado:** `on` (Railway, en solo lectura) y `neondb` (o el nombre de la base del servidor).
+  - Si el primero falla por la opción `options`, quitar `&options=...` de la URL: `pg_dump` y los conteos no escriben nunca. Anotarlo.
+  - `pgd` ejecuta `psql` dentro de `postgres:17-alpine`. Las URL van entre comillas simples, así que se expanden **dentro** del contenedor y no aparecen en la línea de comandos.
+- [ ] **P.4 Equipo de desarrollo listo.**
+  ```bash
+  node -v && pnpm -v && git ls-remote --heads https://github.com/Jesus9Rojas/fastcashC1-react.git preparar-servidor && git ls-remote --heads https://github.com/Jesus9Rojas/fastcashC2-react.git preparar-servidor
+  ```
+  **Esperado:** versiones de Node y pnpm, y las ramas en `bedfe3d...` (C1) y `b1e82bd...` (C2).
 
-## Fase C: ventana sin ventas y migración
+## A) Confirmar que no hay ventas (desde las 22:30)
 
-- [ ] **C.1 Confirmar con los clientes** que **no hay ventas** y las cajas están cerradas. Anotar la hora: ____:____
-- [ ] **C.2 Variables de la migración** (en la misma terminal de B.4).
-  `$ read -rs -p "URL de Railway: " ORIGEN_URL; echo; export ORIGEN_URL="${ORIGEN_URL}?sslmode=require"; export DESTINO_URL="postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}"; export RED_DOCKER=fastcash-red`
-  Si la URL de Railway ya contiene `?`, usar `&sslmode=require`.
-  **Esperado:** no imprime nada.
-- [ ] **C.3 Migrar.**
-  `$ scripts/migrar-bd.sh todo`
+- [ ] **A.1 Confirmación de los dos clientes:** han cerrado caja y no van a vender hasta que se les avise (E.5). Hora: ____:____
+- [ ] **A.2 Comprobarlo en Railway** (solo lectura):
+  ```bash
+  pgd 'for e in public cliente2; do psql "$ORIGEN_URL" -XtA -F " | " -c "SELECT '"'"'$e'"'"', (SELECT max(fechaemision) FROM $e.ventas) AS ultima_venta, (SELECT count(*) FROM $e.sesionescaja WHERE estado = '"'"'ABIERTO'"'"') AS cajas_abiertas"; done'
+  ```
+  **Esperado:** en cada esquema, la última venta es anterior a la hora de A.1 y hay `0` cajas abiertas. Si queda una caja abierta, pedir que la cierren y repetir.
+
+## B) Backup de Railway (solo lectura)
+
+- [ ] **B.1 Volcado completo de la BD de Railway**, todos los esquemas, como copia de seguridad independiente de la migración:
+  ```bash
+  mkdir -p respaldos && chmod 700 respaldos
+  export F="railway-completo-$(date +%Y%m%d-%H%M%S).dump"
+  docker run --rm -e ORIGEN_URL -e F --user "$(id -u):$(id -g)" -v "$PWD/respaldos:/respaldos" postgres:17-alpine sh -c '
+    set -e; umask 077
+    echo "solo lectura: $(psql "$ORIGEN_URL" -XtAc "SHOW default_transaction_read_only")"
+    pg_dump "$ORIGEN_URL" --format=custom --compress=6 --file="/respaldos/$F"
+    echo "tablas con datos: $(pg_restore -l "/respaldos/$F" | grep -c "TABLE DATA")"'
+  ls -l "respaldos/$F"
+  ```
+  **Esperado:** `solo lectura: on`, `tablas con datos:` 26 o más, y el `.dump` con permisos `-rw-------`.
+- [ ] **B.2 Sacar una copia del servidor** (tiene datos reales): `scp` del `.dump` a otro equipo cifrado. No subirlo a ningún repo ni chat.
+
+## C) Vaciar la BD del servidor y repetir la migración
+
+- [ ] **C.1 Parar lo que escribe en la BD del servidor:**
+  - Portainer → Containers → `fastcash-backend` → **Stop**.
+  - Si el respaldo de Render (`fastcash-backend-respaldo`) existe, en Render → el servicio → **Suspend**: usa la misma BD.
+
+  **Esperado:** `fastcash-backend` en `exited` y Render en `Suspended` (si existe).
+- [ ] **C.2 Vaciar la BD del servidor.** Borra los esquemas `public` (C1) y `cliente2` (C2) **solo del destino**. Hay un control: si `DESTINO_URL` no es de Neon, no hace nada.
+  ```bash
+  case "$DESTINO_URL" in
+    *railway*|*rlwy.net*) echo "PARAR: DESTINO_URL es Railway" ;;
+    *neon.tech*) pgd 'psql "$DESTINO_URL" -X -v ON_ERROR_STOP=1 -c "DROP SCHEMA IF EXISTS cliente2 CASCADE; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;"' ;;
+    *) echo "PARAR: DESTINO_URL no es la BD de Neon del servidor" ;;
+  esac
+  pgd 'psql "$DESTINO_URL" -XtAc "SELECT count(*) FROM pg_tables WHERE schemaname IN ('"'"'public'"'"','"'"'cliente2'"'"')"'
+  ```
+  **Esperado:** `DROP SCHEMA`, `DROP SCHEMA`, `CREATE SCHEMA` y después `0`.
+- [ ] **C.3 Migrar** (volcar Railway en solo lectura, restaurar en el servidor y verificar):
+  ```bash
+  scripts/migrar-bd.sh todo
+  ```
   **Esperado:** termina en `VERIFICACION OK`, con `IGUALES: 26 tablas, 26 secuencias`, `objetos cliente2 = 13 tablas, 2 vistas, 21 funciones...`, `objetos public = 13 tablas, 2 vistas, 24 funciones...` y `El origen no cambio desde el volcado`.
-  Si dice `ATENCION: el ORIGEN cambio`, hubo ventas: seguir DESPLIEGUE.md §6.2 (vaciar y repetir).
-- [ ] **C.4 Salud de los dos clientes.**
-  `$ curl -s -H "$H" https://$DOMINIO/c1/actuator/clientes; echo`
-  **Esperado:** HTTP 200 y `"c1":{"status":"UP","esquema":"public"` y `"c2":{"status":"UP","esquema":"cliente2"`.
-- [ ] **C.5 Datos reales visibles.**
-  `$ curl -s -H "$H" https://$DOMINIO/c1/api/maestros/categorias | head -c 300; echo; curl -s -H "$H" https://$DOMINIO/c2/api/maestros/categorias | head -c 300; echo`
-  **Esperado:** las categorías reales de cada cliente, distintas entre C1 y C2.
-- [ ] **C.6 Guardar el volcado fuera del servidor** (tiene datos reales).
-  `$ ls -l respaldos/`
-  **Esperado:** un `.dump` con permisos `-rw-------`. Copiarlo a un lugar seguro: `scp` a otro equipo cifrado.
+  - Si dice `ATENCION: el ORIGEN cambio`, hubo ventas: volver a A, y después repetir C.2 y C.3.
+  - Si se niega con `el destino ya tiene N tablas`, C.2 no se hizo bien: repetir C.2.
+- [ ] **C.4 Volver a arrancar:** Portainer → `fastcash-backend` → **Start**, y esperar a `healthy` (1 a 2 minutos). Si se suspendió Render, **Resume**.
 
-## Fase D: frontends (en el equipo de desarrollo, no en el servidor)
+## D) Comprobar el servidor
 
-Cada cliente se compila **desde su propio repo**: C1 desde `fastcashC1-react` y C2 desde `fastcashC2-react`, los dos en la rama `preparar-servidor`.
+- [ ] **D.1 Los dos clientes ven su BD:**
+  ```bash
+  for c in c1 c2; do printf '%s: ' "$c"; curl -s -o /dev/null -w '%{http_code}\n' -H "$H" https://api.lab123.cc/$c/actuator/clientes; done
+  curl -s -H "$H" https://api.lab123.cc/c1/actuator/clientes; echo
+  ```
+  **Esperado:** `c1: 200` y `c2: 200`; en el cuerpo, `"c1":{"status":"UP","esquema":"public"` y `"c2":{"status":"UP","esquema":"cliente2"`.
+- [ ] **D.2 Mismo número de ventas que Railway, esquema por esquema:**
+  ```bash
+  pgd 'for e in public cliente2; do r=$(psql "$ORIGEN_URL" -XtAc "SELECT count(*) FROM $e.ventas"); s=$(psql "$DESTINO_URL" -XtAc "SELECT count(*) FROM $e.ventas"); [ "$r" = "$s" ] && v=IGUAL || v=DISTINTO; echo "$e.ventas  Railway=$r  servidor=$s  $v"; done'
+  ```
+  **Esperado:** `public.ventas ... IGUAL` y `cliente2.ventas ... IGUAL`. Si sale `DISTINTO`, **parar**: no seguir con E.
+- [ ] **D.3 Anotar los números** (después de F habrá una venta más, la de prueba, en cada esquema del servidor): C1 = ______  C2 = ______
 
-- [ ] **D.1 Preparar los entornos.**
-  `> cd fastcashC1-react; git checkout preparar-servidor; copy .env.c1.example .env.c1`
-  `> cd ..\fastcashC2-react; git checkout preparar-servidor; copy .env.c2.example .env.c2`
-  Editar `VITE_API_URL=https://<DOMINIO>/c1/api` en `.env.c1` y `https://<DOMINIO>/c2/api` en `.env.c2`. La base no se toca: C1 la tiene fija en `/fastcashC1-react/` (`vite.config.js`) y C2 en `/fastcashC2-react/` (`.env.c2`).
-  **Esperado:** los dos archivos con el dominio real.
-- [ ] **D.2 Compilar.**
-  `> cd fastcashC1-react; pnpm install; pnpm run build:c1` y `> cd ..\fastcashC2-react; pnpm install; pnpm run build:c2`
-  Si pnpm se para con `ERR_PNPM_IGNORED_BUILDS` (`core-js`), compilar directamente: `node node_modules/vite/bin/vite.js build --mode c1 --outDir dist-c1` (en C2: `--mode c2`).
-  **Esperado:** `fastcashC1-react\dist-c1\` y `fastcashC2-react\dist-c2\`, cada uno con su `manifest.webmanifest`.
-  `> findstr /s /m "<DOMINIO>/c1/api" dist-c1\assets\*.js` debe encontrar un archivo, y lo mismo con `c2` en `dist-c2`. `findstr /s /m "railway.app" dist-c1\assets\*.js` no debe encontrar nada.
+## E) Publicar los frontends en `gh-pages` (equipo de desarrollo)
 
-## Fase E: cambiar los clientes, de uno en uno
+Cada uno desde **su repo**, en la rama `preparar-servidor`. `npm run deploy` ejecuta `pnpm run build` (lee `.env.production`) y publica `dist/` en `gh-pages`. Antes, `echo "$VITE_API_URL"` debe salir vacío: una variable de entorno con ese nombre se impondría a `.env.production`.
 
-- [ ] **E.1 Publicar C1** desde `fastcashC1-react`: `> npx gh-pages -d dist-c1`. **No usar `pnpm run deploy`**: su `predeploy` recompila con el `.env` de Railway y publica `dist/`.
-  **Esperado:** en `https://jesus9rojas.github.io/fastcashC1-react/`, al entrar, la pestaña Red de DevTools muestra llamadas a `https://<DOMINIO>/c1/api/...`.
-- [ ] **E.2 Prueba real en C1:** entrar, abrir caja, venta pequeña (Venta Digital/QR o Transferencia, con N° de operación: C1 **no tiene venta en efectivo**), anularla, revisar el historial y cerrar caja. Este recorrido ya se probó en local contra el stack del servidor (VERIFICACION_PROGRESO.md, "Recorrido local de C1").
-  **Esperado:** todo responde. En el servidor, `docker logs --since 10m fastcash-backend | grep -c ERROR` da `0`.
-  **Pendiente en C1:** el frontend de C1 **no lleva** los arreglos de `fastcashC2-react` (no se aplicaban limpios: su código es distinto). El cierre de caja **no pide el saldo contado**: envía como saldo real el `saldoEsperado`, que vale 0 si el backend no lo informa (`fastcashC1-react/src/pages/CierreCaja.jsx:47` y `:200`). La segunda anulación se muestra como éxito, porque no mira `status` (`HistorialVentas.jsx:120`). Es igual que hoy con Railway, no un fallo nuevo del servidor.
-- [ ] **E.3 Publicar C2** desde `fastcashC2-react`: `> npx gh-pages -d dist-c2` (tampoco `pnpm run deploy`) y repetir la prueba de E.2 en C2.
-  **Esperado:** lo mismo, con llamadas a `/c2/api/...`, y la segunda anulación de C2 muestra un **error**.
-- [ ] **E.4 Avisar a los clientes** de que pueden vender. Hora: ____:____
+- [ ] **E.1 C1: preparar y comprobar.**
+  ```bash
+  git clone -b preparar-servidor https://github.com/Jesus9Rojas/fastcashC1-react.git   # si ya lo tienes: cd fastcashC1-react && git fetch origin && git switch preparar-servidor && git pull --ff-only
+  cd fastcashC1-react
+  git log --oneline -1 && cat .env.production
+  pnpm install
+  pnpm run build && grep -rhoE "https://[a-z0-9.-]+\.(railway\.app|lab123\.cc)/[a-z0-9/]*" dist | sort -u
+  ```
+  **Esperado:** `bedfe3d build: .env.production apunta al servidor propio...`, `VITE_API_URL=https://api.lab123.cc/c1/api` y, del `grep`, **una sola línea**: `https://api.lab123.cc/c1/api`.
+  Si `pnpm install` se para con `ERR_PNPM_IGNORED_BUILDS` (`core-js`), ejecutar `pnpm approve-builds`, o compilar con `node node_modules/vite/bin/vite.js build`.
+- [ ] **E.2 C1: publicar.**
+  ```bash
+  npm run deploy
+  ```
+  **Esperado:** termina en `Published`. Comprobar la web publicada (GitHub Pages tarda de 1 a 10 minutos en actualizarse):
+  ```bash
+  U=https://jesus9rojas.github.io/fastcashC1-react; curl -s "$U/$(curl -s "$U/" | grep -o 'assets/index-[^"]*\.js' | head -1)" | grep -oE "https://[a-z0-9.-]+\.(railway\.app|lab123\.cc)/[a-z0-9/]*" | sort -u
+  ```
+  **Esperado:** `https://api.lab123.cc/c1/api`.
+- [ ] **E.3 C2: preparar y comprobar.**
+  ```bash
+  cd ..
+  git clone -b preparar-servidor https://github.com/Jesus9Rojas/fastcashC2-react.git   # si ya lo tienes: cd fastcashC2-react && git fetch origin && git switch preparar-servidor && git pull --ff-only
+  cd fastcashC2-react
+  git log --oneline -1 && cat .env.production
+  pnpm install
+  pnpm run build && grep -rhoE "https://[a-z0-9.-]+\.(railway\.app|lab123\.cc)/[a-z0-9/]*" dist | sort -u
+  ```
+  **Esperado:** `b1e82bd build: .env.production apunta al servidor propio...`, `VITE_API_URL=https://api.lab123.cc/c2/api` y solo `https://api.lab123.cc/c2/api`.
+- [ ] **E.4 C2: publicar.**
+  ```bash
+  npm run deploy
+  U=https://jesus9rojas.github.io/fastcashC2-react; curl -s "$U/$(curl -s "$U/" | grep -o 'assets/index-[^"]*\.js' | head -1)" | grep -oE "https://[a-z0-9.-]+\.(railway\.app|lab123\.cc)/[a-z0-9/]*" | sort -u
+  ```
+  **Esperado:** `Published` y, cuando Pages se actualice, `https://api.lab123.cc/c2/api`.
+- [ ] **E.5** Es una PWA: en cada celular o PC de caja, cerrar la app o pestaña y volver a abrirla (o recargar dos veces) para que cargue la versión nueva.
 
-## Fase F: después
+## F) Login y venta de prueba en cada cliente, y anularla
 
-- [ ] **F.1 Vigilar** durante la primera hora con ventas reales.
-  `$ docker logs -f fastcash-backend` y `$ curl -s -H "$H" https://$DOMINIO/c1/actuator/clientes`
-  **Esperado:** sin `ERROR` y `/actuator/clientes` en 200.
-- [ ] **F.2 Respaldo diario:** añadir el cron de DESPLIEGUE.md §10.
-  `$ crontab -l | grep pg_dump`
-  **Esperado:** la línea del respaldo.
-- [ ] **F.3 Railway sigue encendido.** No apagar nada hasta que un responsable confirme, tras varios días, que el servidor nuevo funciona.
+Con DevTools → Red abierto: todas las llamadas deben ir a `https://api.lab123.cc/c1/api/...` (o `/c2/api/...`) y **ninguna** a `*.up.railway.app`.
 
-## Vuelta atrás (si algo falla)
+- [ ] **F.1 C1** en `https://jesus9rojas.github.io/fastcashC1-react/`:
+  1. Login.
+  2. Abrir caja.
+  3. Venta pequeña por **Venta Digital/QR** o **Transferencia**, con un N° de operación único, por ejemplo `PRUEBA-1912-C1`. C1 no tiene venta en efectivo. Un N° repetido da `FRAUDE DETECTADO`.
+  4. Anularla y comprobar que figura como **ANULADO** en el historial.
+  5. Cerrar caja.
 
-- [ ] **R.1** Volver a publicar en cada GitHub Pages el frontend que apunta a Railway: en cada repo, `pnpm run deploy`, que compila con el `.env` versionado (URL de 0.2) y publica `dist/`. En C1, la rama `preparar-servidor` sale del commit publicado hoy, así que ese build es idéntico al de hoy (comprobado: los 33 archivos iguales byte a byte).
-  **Esperado:** la pestaña Red muestra llamadas a `*.up.railway.app`.
-- [ ] **R.2** Si ya hubo ventas en el servidor nuevo, **anotarlas** (historial de ventas de cada cliente) para pasarlas a Railway a mano. No están en Railway.
-- [ ] **R.3** Dejar el servidor parado sin borrar datos.
-  `$ docker compose -f docker-compose.servidor.yml --env-file .env.servidor --profile ia stop`
-  **Esperado:** contenedores en `Exited`. El volumen `fastcash-pgdata` se conserva: `docker volume ls | grep fastcash`.
+  Nº de venta: ________
+  **Conocido en C1, igual que hoy con Railway:** el cierre no pide el saldo contado, y una segunda anulación se muestra como éxito aunque el backend responda error.
+- [ ] **F.2 C2** en `https://jesus9rojas.github.io/fastcashC2-react/`: lo mismo, con el N° `PRUEBA-1912-C2`. En C2, una segunda anulación sí se muestra como **error**. Nº de venta: ________
+- [ ] **F.3 Sin errores en el backend:** Portainer → `fastcash-backend` → Logs (últimos 15 minutos), sin líneas `ERROR`.
+- [ ] **F.4 Avisar a los clientes** de que ya pueden vender (A.1). Hora: ____:____
 
-## Antes de apagar Railway
+## G) Recién entonces, detener Railway (sin borrarlo)
 
-Railway sigue encendido hasta que un responsable lo decida, tras varios días con el servidor nuevo sin problemas (F.3). Antes de apagarlo:
+Solo si A a F están todos bien.
 
-- [ ] **AR.1 Liveness de los dos clientes.**
-  `$ curl -s -H "$H" https://$DOMINIO/c1/actuator/health; echo; curl -s -H "$H" https://$DOMINIO/c2/actuator/health; echo`
-  **Esperado:** `{"status":"UP"}` dos veces.
-- [ ] **AR.2 BD de cada cliente.**
-  `$ curl -s -o /dev/null -w '%{http_code}\n' -H "$H" https://$DOMINIO/c1/actuator/clientes`
-  **Esperado:** `200`, y en el cuerpo `c1` y `c2` en `UP` (`public` y `cliente2`).
-- [ ] **AR.3 Login en cada cliente** desde su web publicada (C1 en `/fastcashC1-react/`, C2 en `/fastcashC2-react/`), con la pestaña Red mostrando `https://<DOMINIO>/c1/api` o `/c2/api`, y **ninguna** llamada a `*.up.railway.app`.
-- [ ] **AR.4 Venta de prueba anulada en cada cliente:** una venta pequeña y anularla en el momento. Anotar el número de venta en el registro de la instalación.
-  **Esperado:** la venta aparece como ANULADO en el historial; `docker logs --since 10m fastcash-backend | grep -c ERROR` da `0`.
-- [ ] **AR.5 Respaldo reciente fuera del servidor:** el `.dump` del día (F.2) copiado a otro equipo.
-- [ ] **AR.6 Railway sin tráfico:** en el panel de Railway, los dos backends sin peticiones de los frontends en los últimos días.
+- [ ] **G.1** En Railway, en cada backend (el de C1, `fastcash-backend-production`, y el de C2, `fastcash-backendc2-production`): pestaña **Deployments** → en el despliegue activo, menú **⋮** → **Remove**. Así se detiene: el servicio, sus variables y su historial de despliegues se conservan.
+  - **No** usar "Delete service" ni borrar el proyecto.
+  - **No** tocar el servicio de Postgres de Railway: es la copia para volver atrás (H).
+- [ ] **G.2** Comprobar que la app sigue funcionando: recargar C1 y C2, entrar y abrir el historial. Siguen respondiendo porque ya usan `api.lab123.cc`.
 
-### Plan de vuelta atrás
+## H) Plan para volver atrás
 
-1. **Mientras Railway siga encendido:** hacer R.1 a R.3. Las ventas hechas en el servidor nuevo no están en Railway: anotarlas antes (R.2) para pasarlas a mano.
-2. **Después de apagar Railway** ya no hay vuelta atrás a Railway. El plan es el servidor y sus respaldos: restaurar el último `.dump` (`docker exec -i fastcash-db pg_restore ...`, ver DESPLIEGUE.md §6 y §10) en el mismo servidor o en otro levantado con el mismo `docker-compose.servidor.yml`. Por eso hace falta AR.5.
-3. **Apagar sin borrar:** pausar los servicios de Railway en vez de eliminarlos, y conservar la BD de Railway (o un volcado) unas semanas más.
+Si falla algo desde E: volver a publicar en `gh-pages` el commit que estaba publicado y, si ya se hizo G, reactivar Railway.
 
-### Después de migrar
+- [ ] **H.1 Reactivar Railway** (solo si ya se hizo G): en cada backend, **Deployments** → el último despliegue → **⋮** → **Redeploy**, y esperar a que quede **Active**. Es el mismo código y las mismas variables de antes. La BD de Railway no se tocó.
+- [ ] **H.2 C1 a Railway** (desde `fastcashC1-react`):
+  ```bash
+  git fetch origin && git switch --detach 1594e9d
+  [ -f .env.local ] && mv .env.local .env.local.apartado    # .env.local (si existe) apunta al servidor y pisaria al .env de Railway
+  ls .env.production                                         # debe decir "No such file": 1594e9d no lo tiene
+  pnpm install
+  pnpm run build && grep -rhoE "https://[a-z0-9.-]+\.(railway\.app|lab123\.cc)/[a-z0-9/]*" dist | sort -u
+  ```
+  **Esperado:** solo `https://fastcash-backend-production.up.railway.app/api`. Entonces:
+  ```bash
+  npm run deploy
+  git switch preparar-servidor; [ -f .env.local.apartado ] && mv .env.local.apartado .env.local
+  ```
+- [ ] **H.3 C2 a Railway** (desde `fastcashC2-react`), lo mismo con `96dba95`:
+  ```bash
+  git fetch origin && git switch --detach 96dba95
+  [ -f .env.local ] && mv .env.local .env.local.apartado
+  ls .env.production                                         # "No such file"
+  pnpm install
+  pnpm run build && grep -rhoE "https://[a-z0-9.-]+\.(railway\.app|lab123\.cc)/[a-z0-9/]*" dist | sort -u
+  ```
+  **Esperado:** solo `https://fastcash-backendc2-production.up.railway.app/api`. Entonces `npm run deploy`, `git switch preparar-servidor` y devolver `.env.local` a su nombre.
+- [ ] **H.4 Comprobar la web publicada** con el `curl` de E.2/E.4. Debe mostrar la URL de Railway. Recargar las cajas (E.5).
+- [ ] **H.5 Ventas hechas en el servidor:** las que se hicieron en el servidor después de F **no están en Railway**. Anotarlas desde el historial de cada cliente para pasarlas a mano. La de prueba ya está anulada y no hace falta pasarla.
+- [ ] **H.6** El servidor puede quedar encendido: ya nadie lo usa. Para pararlo, Portainer → `fastcash-backend` → **Stop**. No borrar la BD de Neon.
 
-- [ ] **Cambiar la contraseña de la BD de Railway** después de migrar. Su `DATABASE_PUBLIC_URL` se usó en el servidor durante la migración (C.2). Si Railway sigue encendido y se cambia la clave, actualizar también las variables de los backends de Railway, o dejarán de conectar.
-- [ ] Guardar en el gestor de contraseñas los valores de `.env.servidor`. La plantilla con la descripción y el origen de cada variable está fuera de los repos, en `entrega-servidor/.env.servidor.plantilla`.
+## Después
+
+- [ ] Guardar los `.dump` de B y C fuera del servidor y borrarlos de `respaldos/` cuando estén copiados.
+- [ ] Unos días después, si todo va bien y un responsable lo confirma: cambiar la clave de la BD de Railway (su URL pública se usó esta noche) y decidir si se borra Railway. Hasta entonces, se deja detenido.
+- [ ] Respaldo diario de la BD del servidor: [NEON_CLOUDFLARE.md §10](NEON_CLOUDFLARE.md#10-operación).
